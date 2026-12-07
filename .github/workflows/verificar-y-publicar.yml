@@ -1,0 +1,134 @@
+name: Verificar y publicar TRIURG
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend · Spring Boot y JdbcClient
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+      - run: mvn -B -ntp -f backend/pom.xml -Dtest=UrgenciasApiTest verify
+
+  frontend:
+    name: Frontend · React
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  base-de-datos:
+    name: Base de datos · H2 y Flyway
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+      - run: mvn -B -ntp -f backend/pom.xml -Dtest=PersistenciaH2Test verify
+
+  integrada:
+    name: Flujo integrado · Admisiones, Triage y Atención
+    needs: [backend, frontend, base-de-datos]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Construir y arrancar la imagen
+        run: |
+          docker build --label "org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}" -t "triurg:${GITHUB_SHA}" .
+          docker run -d --name triurg-ci --rm -e SPRING_PROFILES_ACTIVE=demo -p 127.0.0.1:8080:8080 "triurg:${GITHUB_SHA}"
+          curl --fail --silent --show-error --retry 30 --retry-delay 2 --retry-connrefused http://127.0.0.1:8080/salud
+      - name: Probar flujo y accesibilidad en Chromium
+        working-directory: frontend
+        env:
+          TRIURG_E2E_URL: http://127.0.0.1:8080
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          npm run test:e2e
+      - name: Conservar la imagen verificada
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        run: docker save "triurg:${GITHUB_SHA}" | gzip > "$RUNNER_TEMP/triurg-image.tar.gz"
+      - uses: actions/upload-artifact@v4
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        with:
+          name: imagen-verificada
+          path: ${{ runner.temp }}/triurg-image.tar.gz
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+      - name: Mostrar fallos del contenedor
+        if: failure()
+        run: docker logs triurg-ci || true
+
+  publicar:
+    name: Publicar y verificar imagen en GHCR
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: integrada
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: imagen-verificada
+          path: ${{ runner.temp }}
+      - name: Publicar y arrancar por digest
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gzip -dc "$RUNNER_TEMP/triurg-image.tar.gz" | docker load
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          docker tag "triurg:${GITHUB_SHA}" "$image:sha-${GITHUB_SHA}"
+          docker push "$image:sha-${GITHUB_SHA}" | tee "$RUNNER_TEMP/triurg-push.txt"
+          digest="$(awk '/digest: sha256:/ {print $3}' "$RUNNER_TEMP/triurg-push.txt")"
+          test -n "$digest"
+          docker image rm "$image:sha-${GITHUB_SHA}" "triurg:${GITHUB_SHA}"
+          docker pull "$image@$digest"
+          docker run -d --name triurg-cd --rm -e SPRING_PROFILES_ACTIVE=demo -p 127.0.0.1:8080:8080 "$image@$digest"
+          curl --fail --silent --show-error --retry 30 --retry-delay 2 --retry-connrefused http://127.0.0.1:8080/salud
+          printf 'Imagen verificada: `%s@%s`\n' "$image" "$digest" >> "$GITHUB_STEP_SUMMARY"
+      - name: Mostrar fallos del contenedor publicado
+        if: failure()
+        run: docker logs triurg-cd || true

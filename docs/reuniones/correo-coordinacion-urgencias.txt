@@ -1,0 +1,50 @@
+De: Lucero Mantilla (Desarrollo)
+Para: Marcela Quintero (Coordinación Urgencias)
+CC: Fabián Ortega (Sistemas)
+Fecha: martes, 17 de marzo de 2026 4:52 p. m.
+Asunto: Dudas acta triage
+
+Doctora, buenas tardes.
+
+Ya tengo el acta que mandó Sandra. Antes de arrancar quería confirmar con usted los tiempos máximos de espera por nivel, porque los voy a dejar fijos en el sistema. ¿Quedan como están en el acta?
+
+Fabián, quedo pendiente de los datos de TRIURG.
+
+Gracias,
+Lucero
+
+----------------------------------------------------------------------
+
+De: Marcela Quintero (Coordinación Urgencias)
+Para: Lucero Mantilla (Desarrollo)
+CC: Fabián Ortega (Sistemas)
+Fecha: miércoles, 18 de marzo de 2026 6:48 a. m.
+Asunto: RE: Dudas acta triage
+
+Lucero, buen día. Le respondo rápido que estoy entrando a turno.
+
+> ¿Quedan como están en el acta?
+
+Casi. Ojo que en el acta quedó mal un dato: el III no es 120, es 60. Sesenta minutos máximo para el nivel III. Yolima dijo dos horas en la reunión por la costumbre, pero ya lo revisamos y es una hora. Los demás niveles sí quedan como están en el acta, y el resto del acta está bien.
+
+Cualquier cosa me llama a la extensión 2140, por correo me demoro.
+
+Marcela Quintero A.
+Coordinadora médica de Urgencias
+Hospital Internacional de Colombia
+
+----------------------------------------------------------------------
+
+De: Fabián Ortega (Sistemas)
+Para: Lucero Mantilla (Desarrollo)
+CC: Marcela Quintero (Coordinación Urgencias)
+Fecha: miércoles, 18 de marzo de 2026 2:05 p. m.
+Asunto: RE: Dudas acta triage
+
+> Fabián, quedo pendiente de los datos de TRIURG.
+
+Lucero, ya te dejé en la carpeta compartida el archivo datos-legado.csv. Son poquitas filas, de la primera semana de marzo, y van tal cual salen de TRIURG, sin limpiar: vas a ver fechas y horas escritas de varias formas y el nivel a veces en letras.
+
+[Datos de acceso a la base anterior retirados de esta copia.]
+
+Fabián
