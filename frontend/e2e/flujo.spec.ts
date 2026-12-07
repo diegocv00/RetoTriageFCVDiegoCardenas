@@ -5,7 +5,7 @@ import type { Page } from '@playwright/test'
 async function iniciarSesion(page: Page, usuario: string, clave: string) {
   await page.goto('/')
   await page.getByLabel('Usuario').fill(usuario)
-  await page.getByLabel('Contraseña').fill(clave)
+  await page.getByLabel('Contraseña', { exact: true }).fill(clave)
   await page.getByRole('button', { name: 'Ingresar' }).click()
   await expect(page.getByRole('heading', { name: 'Sala de espera' })).toBeVisible()
 }
