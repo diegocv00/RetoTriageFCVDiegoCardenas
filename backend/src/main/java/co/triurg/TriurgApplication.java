@@ -10,6 +10,7 @@ import org.springframework.context.annotation.Bean;
 /** Inicia el servidor o importa el archivo histórico y cierra al terminar. */
 @SpringBootApplication
 public class TriurgApplication {
+
     public static void main(String[] args) {
         var app = new SpringApplication(TriurgApplication.class);
         boolean importacion = Arrays.stream(args).anyMatch(arg -> arg.startsWith("--triurg.importar="));

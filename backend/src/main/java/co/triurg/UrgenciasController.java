@@ -24,6 +24,7 @@ import org.springframework.web.server.ResponseStatusException;
 @RestController
 @RequestMapping("/api/v1")
 class UrgenciasController {
+
     private final IngresoService servicio;
 
     UrgenciasController(IngresoService servicio) {
@@ -37,14 +38,20 @@ class UrgenciasController {
 
     @GetMapping("/sesion")
     Map<String, String> sesion(Authentication auth) {
-        return Map.of("usuario", auth.getName(), "perfil",
-            auth.getAuthorities().iterator().next().getAuthority().substring("ROLE_".length()));
+        return Map.of(
+            "usuario",
+            auth.getName(),
+            "perfil",
+            auth.getAuthorities().iterator().next().getAuthority().substring("ROLE_".length())
+        );
     }
 
     @GetMapping("/ingresos")
-    Pagina listar(@RequestParam(defaultValue = "") @Size(max = 180) String q,
-                  @RequestParam(required = false) @Nullable Estado estado,
-                  @RequestParam(defaultValue = "0") @PositiveOrZero int pagina) {
+    Pagina listar(
+        @RequestParam(defaultValue = "") @Size(max = 180) String q,
+        @RequestParam(required = false) @Nullable Estado estado,
+        @RequestParam(defaultValue = "0") @PositiveOrZero int pagina
+    ) {
         return servicio.listar(q, estado, pagina);
     }
 
@@ -70,8 +77,15 @@ class UrgenciasController {
     }
 
     @PutMapping("/ingresos/{id}/estado")
-    Ingreso cambiarEstado(@PathVariable long id, @Valid @RequestBody CambioEstado cambio, Authentication operador) {
-        boolean admisiones = operador.getAuthorities().stream().anyMatch(r -> r.getAuthority().equals("ROLE_ADMISIONES"));
+    Ingreso cambiarEstado(
+        @PathVariable long id,
+        @Valid @RequestBody CambioEstado cambio,
+        Authentication operador
+    ) {
+        boolean admisiones = operador
+            .getAuthorities()
+            .stream()
+            .anyMatch(r -> r.getAuthority().equals("ROLE_ADMISIONES"));
         return servicio.cambiarEstado(id, cambio, operador.getName(), admisiones);
     }
 
@@ -100,6 +114,7 @@ class UrgenciasController {
 /** Comprueba que la aplicación puede consultar la base antes de recibir tráfico. */
 @RestController
 class SaludController {
+
     private final JdbcClient db;
 
     SaludController(JdbcClient db) {
@@ -116,21 +131,32 @@ class SaludController {
 /** Devuelve mensajes legibles cuando una operación o sus datos no son válidos. */
 @RestControllerAdvice
 class ErroresApi {
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     ProblemDetail camposInvalidos(MethodArgumentNotValidException error) {
         var campos = new LinkedHashMap<String, String>();
-        error.getBindingResult().getFieldErrors().forEach(campo ->
-            campos.putIfAbsent(campo.getField(), "Revisa el valor de este campo."));
-        var problema = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Revisa los campos indicados.");
+        error
+            .getBindingResult()
+            .getFieldErrors()
+            .forEach(campo -> campos.putIfAbsent(campo.getField(), "Revisa el valor de este campo."));
+        var problema = ProblemDetail.forStatusAndDetail(
+            HttpStatus.BAD_REQUEST,
+            "Revisa los campos indicados."
+        );
         problema.setProperty("campos", campos);
         return problema;
     }
 
-    @ExceptionHandler({HandlerMethodValidationException.class,
+    @ExceptionHandler({
+        HandlerMethodValidationException.class,
         org.springframework.http.converter.HttpMessageNotReadableException.class,
-        org.springframework.web.method.annotation.MethodArgumentTypeMismatchException.class})
+        org.springframework.web.method.annotation.MethodArgumentTypeMismatchException.class,
+    })
     ProblemDetail solicitudInvalida() {
-        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "La solicitud contiene valores inválidos.");
+        return ProblemDetail.forStatusAndDetail(
+            HttpStatus.BAD_REQUEST,
+            "La solicitud contiene valores inválidos."
+        );
     }
 
     @ExceptionHandler(ResponseStatusException.class)

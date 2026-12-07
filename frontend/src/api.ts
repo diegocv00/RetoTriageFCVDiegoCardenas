@@ -6,7 +6,11 @@ export const eventoSesionVencida = 'triurg:sesion-vencida'
 
 /** Conserva el mensaje del servidor y señala los campos que requieren cambios. */
 export class SolicitudError extends Error {
-  constructor(readonly estado: number, readonly campos: Record<string, string>, mensaje: string) {
+  constructor(
+    readonly estado: number,
+    readonly campos: Record<string, string>,
+    mensaje: string,
+  ) {
     super(mensaje)
   }
 }
@@ -79,7 +83,8 @@ async function enviar(ruta: string, metodo: 'POST' | 'PUT' | 'DELETE', datos?: o
 export const api = {
   sesion: (signal?: AbortSignal) => consultar('/sesion', respuestas.sesion, signal),
   cola: (signal?: AbortSignal) => consultar('/cola', respuestas.cola, signal),
-  ingresos: (filtros: URLSearchParams, signal?: AbortSignal) => consultar(`/ingresos?${filtros}`, respuestas.pagina, signal),
+  ingresos: (filtros: URLSearchParams, signal?: AbortSignal) =>
+    consultar(`/ingresos?${filtros}`, respuestas.pagina, signal),
   detalle: (id: number, signal?: AbortSignal) => consultar(`/ingresos/${id}`, respuestas.detalle, signal),
   modulos: (signal?: AbortSignal) => consultar('/modulos', respuestas.modulos, signal),
   registrar: (datos: DatosPersonales) => enviar('/ingresos', 'POST', datos),

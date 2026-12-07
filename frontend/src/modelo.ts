@@ -1,7 +1,14 @@
 import * as z from 'zod/mini'
 
 export type Vista = 'cola' | 'ingresos' | 'historial'
-export const estadosIngreso = ['PENDIENTE_TRIAGE', 'EN_ESPERA', 'EN_ATENCION', 'EGRESADO', 'RETIRADO', 'ANULADO'] as const
+export const estadosIngreso = [
+  'PENDIENTE_TRIAGE',
+  'EN_ESPERA',
+  'EN_ATENCION',
+  'EGRESADO',
+  'RETIRADO',
+  'ANULADO',
+] as const
 
 const perfil = z.enum(['ADMISIONES', 'TRIAGE', 'ATENCION'])
 const estado = z.enum(estadosIngreso)
@@ -102,7 +109,7 @@ export type Anulacion = ConVersion & { motivo: string }
 export type Llamado = ConVersion & { ingresoId: number; moduloId?: number }
 
 export function esEstado(valor: string): valor is Estado {
-  return estadosIngreso.some(estado => estado === valor)
+  return estadosIngreso.some((estado) => estado === valor)
 }
 
 export const nombresPerfil: Record<Perfil, string> = {
@@ -134,10 +141,16 @@ export const etiquetasEvento: Record<string, string> = {
 }
 
 const horaBogota = new Intl.DateTimeFormat('es-CO', {
-  timeZone: 'America/Bogota', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  timeZone: 'America/Bogota',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
 })
 const fechaBogota = new Intl.DateTimeFormat('es-CO', {
-  timeZone: 'America/Bogota', day: '2-digit', month: 'short', year: 'numeric',
+  timeZone: 'America/Bogota',
+  day: '2-digit',
+  month: 'short',
+  year: 'numeric',
 })
 
 /** Muestra la hora de Bogotá sin depender de la zona horaria del equipo. */

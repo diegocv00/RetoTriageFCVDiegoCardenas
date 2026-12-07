@@ -24,24 +24,60 @@ import org.springframework.stereotype.Component;
 /** Lee la hoja exportada como CSV y adapta sus formatos al sistema de urgencias. */
 @Component
 class CsvLegado {
+
     private static final ZoneId BOGOTA = ZoneId.of("America/Bogota");
-    private static final DateTimeFormatter DIA_MES_ANO = DateTimeFormatter.ofPattern("dd/MM/uuuu")
-        .withResolverStyle(ResolverStyle.STRICT);
+    private static final DateTimeFormatter DIA_MES_ANO = DateTimeFormatter.ofPattern(
+        "dd/MM/uuuu"
+    ).withResolverStyle(ResolverStyle.STRICT);
     private static final DateTimeFormatter HORA_12 = DateTimeFormatter.ofPattern("h:mm a", Locale.ENGLISH);
-    private static final List<String> MESES = List.of("ene", "feb", "mar", "abr", "may", "jun",
-        "jul", "ago", "sep", "oct", "nov", "dic");
-    private static final List<String> COLUMNAS = List.of("id_ingreso", "fecha", "hora_llegada", "documento",
-        "paciente", "edad", "fc", "fr", "ta", "temp", "sat", "nivel", "estado", "observaciones");
-    private static final CSVFormat FORMATO = CSVFormat.DEFAULT.builder().setDelimiter(';')
-        .setHeader().setSkipHeaderRecord(true).setTrim(true).get();
+    private static final List<String> MESES = List.of(
+        "ene",
+        "feb",
+        "mar",
+        "abr",
+        "may",
+        "jun",
+        "jul",
+        "ago",
+        "sep",
+        "oct",
+        "nov",
+        "dic"
+    );
+    private static final List<String> COLUMNAS = List.of(
+        "id_ingreso",
+        "fecha",
+        "hora_llegada",
+        "documento",
+        "paciente",
+        "edad",
+        "fc",
+        "fr",
+        "ta",
+        "temp",
+        "sat",
+        "nivel",
+        "estado",
+        "observaciones"
+    );
+    private static final CSVFormat FORMATO = CSVFormat.DEFAULT.builder()
+        .setDelimiter(';')
+        .setHeader()
+        .setSkipHeaderRecord(true)
+        .setTrim(true)
+        .get();
 
     @Bean
     @ConditionalOnProperty("triurg.importar")
     ApplicationRunner importarArchivo(@Value("${triurg.importar}") String archivo, IngresoService servicio) {
         return args -> {
             var resultado = servicio.importar(leer(Path.of(archivo)));
-            System.out.printf("Importados: %d | Existentes: %d | Nuevos con signos incompletos: %d%n",
-                resultado.importados(), resultado.existentes(), resultado.incompletos());
+            System.out.printf(
+                "Importados: %d | Existentes: %d | Nuevos con signos incompletos: %d%n",
+                resultado.importados(),
+                resultado.existentes(),
+                resultado.incompletos()
+            );
         };
     }
 
@@ -54,14 +90,18 @@ class CsvLegado {
             }
             try (var csv = FORMATO.parse(lector)) {
                 if (!csv.getHeaderNames().containsAll(COLUMNAS)) {
-                    throw new IllegalArgumentException("El CSV no contiene las columnas requeridas del legado.");
+                    throw new IllegalArgumentException(
+                        "El CSV no contiene las columnas requeridas del legado."
+                    );
                 }
                 var filas = new ArrayList<Legado>();
                 for (CSVRecord registro : csv) {
                     try {
                         filas.add(convertir(registro));
                     } catch (RuntimeException error) {
-                        throw new IllegalArgumentException("Revisa el formato del registro CSV " + registro.getRecordNumber() + ".");
+                        throw new IllegalArgumentException(
+                            "Revisa el formato del registro CSV " + registro.getRecordNumber() + "."
+                        );
                     }
                 }
                 return filas;
@@ -71,17 +111,27 @@ class CsvLegado {
 
     private Legado convertir(CSVRecord fila) {
         String id = requerido(fila, "id_ingreso", 50);
-        var datos = new DatosPersonales(requerido(fila, "paciente", 180), requerido(fila, "documento", 40),
-            Integer.parseInt(fila.get("edad").replaceFirst("(?i)\\s+años?$", "")));
-        Instant llegada = fecha(fila.get("fecha")).atTime(hora(fila.get("hora_llegada"))).atZone(BOGOTA).toInstant();
+        var datos = new DatosPersonales(
+            requerido(fila, "paciente", 180),
+            requerido(fila, "documento", 40),
+            Integer.parseInt(fila.get("edad").replaceFirst("(?i)\\s+años?$", ""))
+        );
+        Instant llegada = fecha(fila.get("fecha"))
+            .atTime(hora(fila.get("hora_llegada")))
+            .atZone(BOGOTA)
+            .toInstant();
         String[] tension = fila.get("ta").split("[/-]", -1);
         if (!fila.get("ta").isBlank() && tension.length != 2) {
             throw new IllegalArgumentException("Formato de tensión inválido.");
         }
-        var signos = new Signos(entero(fila.get("fc")), entero(fila.get("fr")),
-            tension.length == 2 ? entero(tension[0]) : null, tension.length == 2 ? entero(tension[1]) : null,
+        var signos = new Signos(
+            entero(fila.get("fc")),
+            entero(fila.get("fr")),
+            tension.length == 2 ? entero(tension[0]) : null,
+            tension.length == 2 ? entero(tension[1]) : null,
             fila.get("temp").isBlank() ? null : new BigDecimal(fila.get("temp").replace(',', '.')),
-            entero(fila.get("sat").replace("%", "")));
+            entero(fila.get("sat").replace("%", ""))
+        );
         int nivel = switch (fila.get("nivel").toLowerCase(Locale.ROOT)) {
             case "i", "1", "uno" -> 1;
             case "ii", "2", "dos" -> 2;
@@ -98,7 +148,15 @@ class CsvLegado {
             default -> throw new IllegalArgumentException("Estado inválido.");
         };
         String observaciones = texto(fila, "observaciones", 1000);
-        return new Legado(id, datos, llegada, estado, nivel, signos, observaciones.isEmpty() ? null : observaciones);
+        return new Legado(
+            id,
+            datos,
+            llegada,
+            estado,
+            nivel,
+            signos,
+            observaciones.isEmpty() ? null : observaciones
+        );
     }
 
     private static LocalDate fecha(String valor) {
@@ -107,7 +165,11 @@ class CsvLegado {
         }
         if (valor.matches("\\d{2}-[a-zA-Z]{3}-\\d{4}")) {
             String[] partes = valor.toLowerCase(Locale.ROOT).split("-");
-            return LocalDate.of(Integer.parseInt(partes[2]), MESES.indexOf(partes[1]) + 1, Integer.parseInt(partes[0]));
+            return LocalDate.of(
+                Integer.parseInt(partes[2]),
+                MESES.indexOf(partes[1]) + 1,
+                Integer.parseInt(partes[0])
+            );
         }
         return LocalDate.parse(valor);
     }
@@ -115,10 +177,16 @@ class CsvLegado {
     private static LocalTime hora(String valor) {
         String compacta = valor.toLowerCase(Locale.ROOT).replaceAll("[.\\s]", "");
         if (compacta.matches("\\d{4}")) {
-            return LocalTime.of(Integer.parseInt(compacta.substring(0, 2)), Integer.parseInt(compacta.substring(2)));
+            return LocalTime.of(
+                Integer.parseInt(compacta.substring(0, 2)),
+                Integer.parseInt(compacta.substring(2))
+            );
         }
         if (compacta.endsWith("am") || compacta.endsWith("pm")) {
-            return LocalTime.parse(compacta.replaceFirst("([ap]m)$", " $1").toUpperCase(Locale.ROOT), HORA_12);
+            return LocalTime.parse(
+                compacta.replaceFirst("([ap]m)$", " $1").toUpperCase(Locale.ROOT),
+                HORA_12
+            );
         }
         if (compacta.matches("\\d:\\d{2}")) {
             compacta = "0" + compacta;

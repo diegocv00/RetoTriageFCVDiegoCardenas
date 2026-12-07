@@ -30,7 +30,7 @@ test('permite mostrar y volver a ocultar la contraseña antes de entrar', async 
 
 test('Admisiones registra, Triage clasifica y Atención llama y egresa', async ({ browser, baseURL }) => {
   const contextos = await Promise.all(Array.from({ length: 3 }, () => browser.newContext({ baseURL })))
-  const [adm, triage, atencion] = await Promise.all(contextos.map(contexto => contexto.newPage()))
+  const [adm, triage, atencion] = await Promise.all(contextos.map((contexto) => contexto.newPage()))
   const nombre = 'Elena Paciente de Prueba'
   try {
     await iniciarSesion(adm, 'admisiones', 'Demo-adm-2026')
@@ -44,7 +44,10 @@ test('Admisiones registra, Triage clasifica y Atención llama y egresa', async (
 
     await iniciarSesion(triage, 'triage', 'Demo-tri-2026')
     await triage.getByRole('button', { name: 'Clasificación', exact: true }).click()
-    await triage.getByRole('row', { name: new RegExp(nombre) }).getByRole('button', { name: 'Clasificar', exact: true }).click()
+    await triage
+      .getByRole('row', { name: new RegExp(nombre) })
+      .getByRole('button', { name: 'Clasificar', exact: true })
+      .click()
     const clasificacion = triage.getByRole('dialog', { name: 'Clasificación de triage' })
     await clasificacion.getByLabel('Nivel de triage').selectOption('1')
     await clasificacion.getByLabel('Módulo').selectOption('2')
@@ -73,7 +76,8 @@ test('Admisiones registra, Triage clasifica y Atención llama y egresa', async (
     await atencion.keyboard.press('Tab')
     await expect(atencion.getByRole('link', { name: 'Saltar al contenido' })).toBeFocused()
     const accesibilidad = await new AxeBuilder({ page: atencion })
-      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+      .analyze()
     expect(accesibilidad.violations).toEqual([])
     await siguiente.getByRole('button', { name: 'Llamar siguiente' }).click()
     await atencion.getByRole('dialog').getByRole('button', { name: 'Iniciar atención' }).click()
@@ -91,6 +95,6 @@ test('Admisiones registra, Triage clasifica y Atención llama y egresa', async (
     await expect(detalle.getByText('Inicio de atención', { exact: true })).toBeVisible()
     await expect(detalle.getByText('Egreso registrado', { exact: true })).toBeVisible()
   } finally {
-    await Promise.all(contextos.map(contexto => contexto.close()))
+    await Promise.all(contextos.map((contexto) => contexto.close()))
   }
 })

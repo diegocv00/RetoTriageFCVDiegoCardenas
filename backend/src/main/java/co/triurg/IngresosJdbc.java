@@ -21,11 +21,12 @@ import org.springframework.web.server.ResponseStatusException;
 /** Lee y escribe los ingresos, los módulos y el historial en la base H2. */
 @Repository
 class IngresosJdbc {
+
     private static final int TAMANO_PAGINA = 25;
     private static final String INGRESOS = """
-        SELECT i.*, m.nombre AS modulo_nombre
-        FROM ingreso i LEFT JOIN modulo m ON i.modulo_id = m.id
-        """;
+    SELECT i.*, m.nombre AS modulo_nombre
+    FROM ingreso i LEFT JOIN modulo m ON i.modulo_id = m.id
+    """;
 
     private final JdbcClient db;
 
@@ -39,21 +40,33 @@ class IngresosJdbc {
     }
 
     Ingreso buscar(long id) {
-        return db.sql(INGRESOS + " WHERE i.id = :id").param("id", id)
-            .query(this::mapear).optional()
+        return db
+            .sql(INGRESOS + " WHERE i.id = :id")
+            .param("id", id)
+            .query(this::mapear)
+            .optional()
             .orElseThrow(() -> new ResponseStatusException(NOT_FOUND, "Ingreso no encontrado."));
     }
 
     Pagina listar(String texto, @Nullable Estado estado, int pagina) {
         String busqueda = texto.strip().toLowerCase(Locale.ROOT);
         String filtroEstado = estado == null ? "" : " AND i.estado = :estado";
-        var consulta = db.sql(INGRESOS + """
-             WHERE (LOCATE(:texto, LOWER(i.nombre)) > 0 OR LOCATE(:texto, LOWER(i.documento)) > 0
-                    OR :sinFiltro = TRUE)
-            """ + filtroEstado + """
-             ORDER BY i.llegada DESC, i.id DESC OFFSET :offset ROWS FETCH NEXT :limite ROWS ONLY
-            """).param("texto", busqueda).param("sinFiltro", busqueda.isEmpty())
-            .param("offset", (long) pagina * TAMANO_PAGINA).param("limite", TAMANO_PAGINA + 1);
+        var consulta = db
+            .sql(
+                INGRESOS +
+                    """
+                     WHERE (LOCATE(:texto, LOWER(i.nombre)) > 0 OR LOCATE(:texto, LOWER(i.documento)) > 0
+                            OR :sinFiltro = TRUE)
+                    """ +
+                    filtroEstado +
+                    """
+                     ORDER BY i.llegada DESC, i.id DESC OFFSET :offset ROWS FETCH NEXT :limite ROWS ONLY
+                    """
+            )
+            .param("texto", busqueda)
+            .param("sinFiltro", busqueda.isEmpty())
+            .param("offset", (long) pagina * TAMANO_PAGINA)
+            .param("limite", TAMANO_PAGINA + 1);
         if (estado != null) {
             consulta.param("estado", estado.name());
         }
@@ -63,23 +76,38 @@ class IngresosJdbc {
     }
 
     List<Ingreso> enEspera() {
-        return db.sql(INGRESOS + " WHERE i.estado = 'EN_ESPERA' ORDER BY i.nivel, i.llegada, i.id")
-            .query(this::mapear).list();
+        return db
+            .sql(INGRESOS + " WHERE i.estado = 'EN_ESPERA' ORDER BY i.nivel, i.llegada, i.id")
+            .query(this::mapear)
+            .list();
     }
 
     Optional<Ingreso> siguiente() {
-        return db.sql(INGRESOS + """
-             WHERE i.estado = 'EN_ESPERA' ORDER BY i.nivel, i.llegada, i.id FETCH FIRST 1 ROW ONLY
-            """).query(this::mapear).optional();
+        return db
+            .sql(
+                INGRESOS +
+                    """
+                     WHERE i.estado = 'EN_ESPERA' ORDER BY i.nivel, i.llegada, i.id FETCH FIRST 1 ROW ONLY
+                    """
+            )
+            .query(this::mapear)
+            .optional();
     }
 
     List<Modulo> modulosActivos() {
-        return db.sql("SELECT id, nombre FROM modulo WHERE activo = TRUE ORDER BY id").query(Modulo.class).list();
+        return db
+            .sql("SELECT id, nombre FROM modulo WHERE activo = TRUE ORDER BY id")
+            .query(Modulo.class)
+            .list();
     }
 
     boolean moduloActivo(int id) {
-        return db.sql("SELECT activo FROM modulo WHERE id = :id").param("id", id)
-            .query(Boolean.class).optional().orElse(false);
+        return db
+            .sql("SELECT activo FROM modulo WHERE id = :id")
+            .param("id", id)
+            .query(Boolean.class)
+            .optional()
+            .orElse(false);
     }
 
     void desactivarModulos() {
@@ -88,98 +116,195 @@ class IngresosJdbc {
 
     void guardarModulo(Modulo modulo) {
         db.sql("MERGE INTO modulo (id, nombre, activo) KEY(id) VALUES (:id, :nombre, TRUE)")
-            .param("id", modulo.id()).param("nombre", modulo.nombre()).update();
+            .param("id", modulo.id())
+            .param("nombre", modulo.nombre())
+            .update();
     }
 
     long registrar(DatosPersonales datos, Instant llegada) {
         var llaves = new GeneratedKeyHolder();
-        db.sql("""
+        db.sql(
+            """
             INSERT INTO ingreso (nombre, documento, edad, llegada, estado)
             VALUES (:nombre, :documento, :edad, :llegada, 'PENDIENTE_TRIAGE')
-            """).param("nombre", datos.nombre().strip()).param("documento", datos.documento().strip())
-            .param("edad", datos.edad()).param("llegada", fecha(llegada)).update(llaves, "ID");
+            """
+        )
+            .param("nombre", datos.nombre().strip())
+            .param("documento", datos.documento().strip())
+            .param("edad", datos.edad())
+            .param("llegada", fecha(llegada))
+            .update(llaves, "ID");
         return Objects.requireNonNull(llaves.getKey(), "H2 no devolvió el ID del ingreso.").longValue();
     }
 
     boolean existeLegado(String id) {
-        return db.sql("SELECT 1 FROM ingreso WHERE legado_id = :id").param("id", id)
-            .query(Integer.class).optional().isPresent();
+        return db
+            .sql("SELECT 1 FROM ingreso WHERE legado_id = :id")
+            .param("id", id)
+            .query(Integer.class)
+            .optional()
+            .isPresent();
     }
 
     long insertarLegado(Legado entrada) {
         var llaves = new GeneratedKeyHolder();
         Signos signos = entrada.signos();
-        db.sql("""
+        db.sql(
+            """
             INSERT INTO ingreso (legado_id, nombre, documento, edad, llegada, estado, nivel, fc, fr,
                                  sistolica, diastolica, temperatura, saturacion, observaciones)
             VALUES (:legado, :nombre, :documento, :edad, :llegada, :estado, :nivel, :fc, :fr,
                     :sistolica, :diastolica, :temperatura, :saturacion, :observaciones)
-            """).param("legado", entrada.legadoId()).param("nombre", entrada.datos().nombre())
-            .param("documento", entrada.datos().documento()).param("edad", entrada.datos().edad())
-            .param("llegada", fecha(entrada.llegada())).param("estado", entrada.estado().name())
-            .param("nivel", entrada.nivel()).param("fc", signos.fc()).param("fr", signos.fr())
-            .param("sistolica", signos.sistolica()).param("diastolica", signos.diastolica())
-            .param("temperatura", signos.temperatura()).param("saturacion", signos.saturacion())
-            .param("observaciones", entrada.observaciones()).update(llaves, "ID");
-        return Objects.requireNonNull(llaves.getKey(), "H2 no devolvió el ID del ingreso importado.").longValue();
+            """
+        )
+            .param("legado", entrada.legadoId())
+            .param("nombre", entrada.datos().nombre())
+            .param("documento", entrada.datos().documento())
+            .param("edad", entrada.datos().edad())
+            .param("llegada", fecha(entrada.llegada()))
+            .param("estado", entrada.estado().name())
+            .param("nivel", entrada.nivel())
+            .param("fc", signos.fc())
+            .param("fr", signos.fr())
+            .param("sistolica", signos.sistolica())
+            .param("diastolica", signos.diastolica())
+            .param("temperatura", signos.temperatura())
+            .param("saturacion", signos.saturacion())
+            .param("observaciones", entrada.observaciones())
+            .update(llaves, "ID");
+        return Objects.requireNonNull(
+            llaves.getKey(),
+            "H2 no devolvió el ID del ingreso importado."
+        ).longValue();
     }
 
     int corregir(long id, Correccion cambio) {
         var datos = cambio.datos();
-        return db.sql("""
-            UPDATE ingreso SET nombre = :nombre, documento = :documento, edad = :edad, version = version + 1
-            WHERE id = :id AND version = :version
-            """).param("id", id).param("version", cambio.version()).param("nombre", datos.nombre().strip())
-            .param("documento", datos.documento().strip()).param("edad", datos.edad()).update();
+        return db
+            .sql(
+                """
+                UPDATE ingreso SET nombre = :nombre, documento = :documento, edad = :edad, version = version + 1
+                WHERE id = :id AND version = :version
+                """
+            )
+            .param("id", id)
+            .param("version", cambio.version())
+            .param("nombre", datos.nombre().strip())
+            .param("documento", datos.documento().strip())
+            .param("edad", datos.edad())
+            .update();
     }
 
     int clasificar(long id, Clasificacion c) {
-        return db.sql("""
-            UPDATE ingreso SET estado = 'EN_ESPERA', nivel = :nivel, modulo_id = :modulo, fc = :fc, fr = :fr,
-                sistolica = :sistolica, diastolica = :diastolica, temperatura = :temperatura,
-                saturacion = :saturacion, version = version + 1
-            WHERE id = :id AND version = :version
-            """).param("id", id).param("version", c.version()).param("nivel", c.nivel()).param("modulo", c.moduloId())
-            .param("fc", c.fc()).param("fr", c.fr()).param("sistolica", c.sistolica()).param("diastolica", c.diastolica())
-            .param("temperatura", c.temperatura()).param("saturacion", c.saturacion()).update();
+        return db
+            .sql(
+                """
+                UPDATE ingreso SET estado = 'EN_ESPERA', nivel = :nivel, modulo_id = :modulo, fc = :fc, fr = :fr,
+                    sistolica = :sistolica, diastolica = :diastolica, temperatura = :temperatura,
+                    saturacion = :saturacion, version = version + 1
+                WHERE id = :id AND version = :version
+                """
+            )
+            .param("id", id)
+            .param("version", c.version())
+            .param("nivel", c.nivel())
+            .param("modulo", c.moduloId())
+            .param("fc", c.fc())
+            .param("fr", c.fr())
+            .param("sistolica", c.sistolica())
+            .param("diastolica", c.diastolica())
+            .param("temperatura", c.temperatura())
+            .param("saturacion", c.saturacion())
+            .update();
     }
 
     int cambiarEstado(long id, long version, Estado estado, @Nullable Integer modulo) {
-        return db.sql("""
-            UPDATE ingreso SET estado = :estado, modulo_id = COALESCE(:modulo, modulo_id), version = version + 1
-            WHERE id = :id AND version = :version
-            """).param("id", id).param("version", version).param("estado", estado.name()).param("modulo", modulo).update();
+        return db
+            .sql(
+                """
+                UPDATE ingreso SET estado = :estado, modulo_id = COALESCE(:modulo, modulo_id), version = version + 1
+                WHERE id = :id AND version = :version
+                """
+            )
+            .param("id", id)
+            .param("version", version)
+            .param("estado", estado.name())
+            .param("modulo", modulo)
+            .update();
     }
 
     /** Registra el estado que resultó del cambio, junto con la fecha y el operador. */
-    void registrarEvento(Ingreso ingreso, Instant instante, String operador, String tipo, @Nullable String detalle) {
-        db.sql("""
+    void registrarEvento(
+        Ingreso ingreso,
+        Instant instante,
+        String operador,
+        String tipo,
+        @Nullable String detalle
+    ) {
+        db.sql(
+            """
             INSERT INTO evento_ingreso (ingreso_id, fecha, operador, tipo, estado, nivel, detalle)
             VALUES (:id, :fecha, :operador, :tipo, :estado, :nivel, :detalle)
-            """).param("id", ingreso.id()).param("fecha", fecha(instante)).param("operador", operador)
-            .param("tipo", tipo).param("estado", ingreso.estado().name()).param("nivel", ingreso.nivel())
-            .param("detalle", detalle).update();
+            """
+        )
+            .param("id", ingreso.id())
+            .param("fecha", fecha(instante))
+            .param("operador", operador)
+            .param("tipo", tipo)
+            .param("estado", ingreso.estado().name())
+            .param("nivel", ingreso.nivel())
+            .param("detalle", detalle)
+            .update();
     }
 
     List<Evento> historial(long id) {
-        return db.sql("SELECT fecha, operador, tipo, estado, nivel, detalle FROM evento_ingreso WHERE ingreso_id = :id ORDER BY id")
-            .param("id", id).query((rs, fila) -> new Evento(rs.getObject("fecha", OffsetDateTime.class).toInstant(),
-                rs.getString("operador"), rs.getString("tipo"), Estado.valueOf(rs.getString("estado")),
-                rs.getObject("nivel", Integer.class), rs.getString("detalle"))).list();
+        return db
+            .sql(
+                "SELECT fecha, operador, tipo, estado, nivel, detalle FROM evento_ingreso WHERE ingreso_id = :id ORDER BY id"
+            )
+            .param("id", id)
+            .query((rs, fila) ->
+                new Evento(
+                    rs.getObject("fecha", OffsetDateTime.class).toInstant(),
+                    rs.getString("operador"),
+                    rs.getString("tipo"),
+                    Estado.valueOf(rs.getString("estado")),
+                    rs.getObject("nivel", Integer.class),
+                    rs.getString("detalle")
+                )
+            )
+            .list();
     }
 
     private Ingreso mapear(ResultSet rs, int fila) throws SQLException {
         long id = rs.getLong("id");
         Integer moduloId = rs.getObject("modulo_id", Integer.class);
         Modulo modulo = moduloId == null ? null : new Modulo(moduloId, rs.getString("modulo_nombre"));
-        Signos signos = new Signos(rs.getObject("fc", Integer.class), rs.getObject("fr", Integer.class),
-            rs.getObject("sistolica", Integer.class), rs.getObject("diastolica", Integer.class),
-            rs.getBigDecimal("temperatura"), rs.getObject("saturacion", Integer.class));
+        Signos signos = new Signos(
+            rs.getObject("fc", Integer.class),
+            rs.getObject("fr", Integer.class),
+            rs.getObject("sistolica", Integer.class),
+            rs.getObject("diastolica", Integer.class),
+            rs.getBigDecimal("temperatura"),
+            rs.getObject("saturacion", Integer.class)
+        );
         String legado = rs.getString("legado_id");
-        return new Ingreso(id, "U-%05d".formatted(id), legado, rs.getString("nombre"), rs.getString("documento"),
-            rs.getInt("edad"), rs.getObject("llegada", OffsetDateTime.class).toInstant(),
-            Estado.valueOf(rs.getString("estado")), rs.getObject("nivel", Integer.class), modulo, signos,
-            legado != null && !signos.completos(), rs.getString("observaciones"), rs.getLong("version"));
+        return new Ingreso(
+            id,
+            "U-%05d".formatted(id),
+            legado,
+            rs.getString("nombre"),
+            rs.getString("documento"),
+            rs.getInt("edad"),
+            rs.getObject("llegada", OffsetDateTime.class).toInstant(),
+            Estado.valueOf(rs.getString("estado")),
+            rs.getObject("nivel", Integer.class),
+            modulo,
+            signos,
+            legado != null && !signos.completos(),
+            rs.getString("observaciones"),
+            rs.getLong("version")
+        );
     }
 
     private static OffsetDateTime fecha(Instant instante) {

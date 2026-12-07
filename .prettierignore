@@ -1,0 +1,16 @@
+/backend/target/
+/frontend/dist/
+/frontend/coverage/
+/frontend/playwright-report/
+/frontend/test-results/
+/frontend/package-lock.json
+/.vscode/
+/datos-locales/
+/datos-legado.csv
+/correo-coordinacion-urgencias.txt
+.env
+.env.*
+
+# Las fuentes archivadas preservan los textos y las migraciones conservan su checksum de Flyway.
+/docs/reuniones/
+/backend/src/main/resources/db/migration/

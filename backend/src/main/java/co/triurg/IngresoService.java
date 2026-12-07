@@ -17,6 +17,7 @@ import org.springframework.web.server.ResponseStatusException;
 /** Aplica las reglas de admisión, triage y atención, y registra cada cambio. */
 @Service
 class IngresoService {
+
     private final IngresosJdbc ingresos;
     private final Clock reloj;
 
@@ -70,8 +71,13 @@ class IngresoService {
         }
         validarModulo(datos.moduloId());
         verificarActualizacion(ingresos.clasificar(id, datos));
-        return evento(id, reloj.instant(), operador, anterior.nivel() == null ? "TRIAGE" : "RECLASIFICACION",
-            "Módulo asignado: " + datos.moduloId());
+        return evento(
+            id,
+            reloj.instant(),
+            operador,
+            anterior.nivel() == null ? "TRIAGE" : "RECLASIFICACION",
+            "Módulo asignado: " + datos.moduloId()
+        );
     }
 
     @Transactional
@@ -103,7 +109,11 @@ class IngresoService {
     /** Toma el primer turno de la misma lista que se muestra en pantalla. */
     Cola cola() {
         Instant ahora = reloj.instant();
-        var elementos = ingresos.enEspera().stream().map(ingreso -> turno(ingreso, ahora)).toList();
+        var elementos = ingresos
+            .enEspera()
+            .stream()
+            .map(ingreso -> turno(ingreso, ahora))
+            .toList();
         return new Cola(elementos, elementos.isEmpty() ? null : elementos.getFirst(), ahora);
     }
 
@@ -140,8 +150,13 @@ class IngresoService {
             }
             long id = ingresos.insertarLegado(fila);
             boolean incompleto = !fila.signos().completos();
-            evento(id, reloj.instant(), "importador", "IMPORTACION",
-                incompleto ? "Registro histórico con signos incompletos." : "Registro histórico.");
+            evento(
+                id,
+                reloj.instant(),
+                "importador",
+                "IMPORTACION",
+                incompleto ? "Registro histórico con signos incompletos." : "Registro histórico."
+            );
             importados++;
             if (incompleto) {
                 incompletos++;
@@ -166,8 +181,18 @@ class IngresoService {
         int nivel = Objects.requireNonNull(ingreso.nivel(), "Un ingreso en espera necesita nivel de triage.");
         int limite = limiteMinutos(nivel);
         long espera = Math.max(0, Duration.between(ingreso.llegada(), ahora).toMinutes());
-        return new Turno(ingreso.id(), ingreso.turno(), ingreso.nombre(), ingreso.llegada(), nivel,
-            ingreso.modulo(), limite, espera, espera >= limite, ingreso.version());
+        return new Turno(
+            ingreso.id(),
+            ingreso.turno(),
+            ingreso.nombre(),
+            ingreso.llegada(),
+            nivel,
+            ingreso.modulo(),
+            limite,
+            espera,
+            espera >= limite,
+            ingreso.version()
+        );
     }
 
     private Ingreso evento(long id, Instant fecha, String operador, String tipo, @Nullable String detalle) {

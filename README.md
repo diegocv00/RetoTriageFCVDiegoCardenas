@@ -15,11 +15,11 @@ java -jar backend/target/triurg.jar --spring.profiles.active=demo
 
 Abre [TRIURG](http://127.0.0.1:8080). H2 se inicia dentro de Java y guarda el archivo en `datos-locales/triurg.mv.db`. En desarrollo, también puedes ejecutar el backend con `mvn -f backend/pom.xml spring-boot:run "-Dspring-boot.run.profiles=demo"` y Vite en otra terminal con `npm --prefix frontend run dev`.
 
-| Perfil de demostración | Usuario | Contraseña | Funciones |
-| --- | --- | --- | --- |
-| Admisiones | `admisiones` | `Demo-adm-2026` | Registrar, corregir, retirar y anular ingresos pendientes de triage |
-| Triage | `triage` | `Demo-tri-2026` | Registrar signos vitales, clasificar y asignar módulo |
-| Atención | `atencion` | `Demo-ate-2026` | Llamar al siguiente paciente y registrar egresos |
+| Perfil de demostración | Usuario      | Contraseña      | Funciones                                                           |
+| ---------------------- | ------------ | --------------- | ------------------------------------------------------------------- |
+| Admisiones             | `admisiones` | `Demo-adm-2026` | Registrar, corregir, retirar y anular ingresos pendientes de triage |
+| Triage                 | `triage`     | `Demo-tri-2026` | Registrar signos vitales, clasificar y asignar módulo               |
+| Atención               | `atencion`   | `Demo-ate-2026` | Llamar al siguiente paciente y registrar egresos                    |
 
 Los tres perfiles pueden consultar la cola y la trazabilidad. El perfil `demo` está destinado a la ejecución de prueba en el equipo local. Para usar cuentas propias, arranca sin ese perfil y configura `TRIURG_USUARIOS` con entradas `usuario:PERFIL:clave` separadas por punto y coma. Define claves individuales al importar y consultar datos identificables. `TRIURG_MODULOS` admite entradas `id:nombre` separadas por comas. `TRIURG_DB_URL` permite cambiar la ubicación del archivo H2. En el arranque se crea el esquema con Flyway.
 
@@ -39,20 +39,20 @@ Las fuentes del flujo quedan en [acta de reunión](docs/reuniones/acta-reunion-u
 
 Prefijo `/api/v1`. Los instantes se devuelven en ISO 8601 y la interfaz los muestra en hora de Bogotá.
 
-| Método y ruta | Operación |
-| --- | --- |
-| `GET /csrf` | Obtener el token y el nombre de la cabecera CSRF |
-| `POST /sesion` | Iniciar sesión con formulario `username` y `password` |
-| `GET /sesion`, `POST /sesion/salir` | Consultar sesión y cerrar sesión |
-| `POST /ingresos` | Crear un ingreso y asignar turno |
+| Método y ruta                       | Operación                                                |
+| ----------------------------------- | -------------------------------------------------------- |
+| `GET /csrf`                         | Obtener el token y el nombre de la cabecera CSRF         |
+| `POST /sesion`                      | Iniciar sesión con formulario `username` y `password`    |
+| `GET /sesion`, `POST /sesion/salir` | Consultar sesión y cerrar sesión                         |
+| `POST /ingresos`                    | Crear un ingreso y asignar turno                         |
 | `GET /ingresos?q=&estado=&pagina=0` | Buscar y paginar ingresos por nombre, documento o estado |
-| `GET /ingresos/{id}` | Leer datos, signos y trazabilidad |
-| `PUT /ingresos/{id}` | Corregir datos personales |
-| `DELETE /ingresos/{id}` | Anular lógicamente un ingreso pendiente |
-| `PUT /ingresos/{id}/triage` | Clasificar o reclasificar y asignar módulo |
-| `PUT /ingresos/{id}/estado` | Registrar retiro o egreso |
-| `GET /cola`, `POST /cola/llamados` | Consultar la cola y confirmar el inicio de atención |
-| `GET /modulos` | Leer el catálogo de módulos activos |
+| `GET /ingresos/{id}`                | Leer datos, signos y trazabilidad                        |
+| `PUT /ingresos/{id}`                | Corregir datos personales                                |
+| `DELETE /ingresos/{id}`             | Anular lógicamente un ingreso pendiente                  |
+| `PUT /ingresos/{id}/triage`         | Clasificar o reclasificar y asignar módulo               |
+| `PUT /ingresos/{id}/estado`         | Registrar retiro o egreso                                |
+| `GET /cola`, `POST /cola/llamados`  | Consultar la cola y confirmar el inicio de atención      |
+| `GET /modulos`                      | Leer el catálogo de módulos activos                      |
 
 Conserva la cookie de sesión y envía el token CSRF en los métodos de escritura. Consulta un token nuevo después del inicio de sesión. El registro inicial devuelve `201` y la anulación `204`. Las modificaciones usan el campo `version` de la respuesta más reciente. Un `409` indica que hubo un cambio concurrente o que la transición no es válida.
 
@@ -60,12 +60,25 @@ Ejemplos de cuerpos JSON:
 
 ```json
 {
-  "crearIngreso": {"nombre": "Andrea Prueba", "documento": "SINTETICO-001", "edad": 30},
-  "corregirIngreso": {"datos": {"nombre": "Andrea Prueba", "documento": "SINTETICO-001", "edad": 31}, "version": 0},
-  "clasificar": {"nivel": 3, "moduloId": 1, "fc": 82, "fr": 20, "sistolica": 118, "diastolica": 76, "temperatura": 36.5, "saturacion": 97, "version": 1},
-  "llamar": {"ingresoId": 1, "version": 2},
-  "egresar": {"estado": "EGRESADO", "version": 3},
-  "anularPendiente": {"motivo": "Se registró por error", "version": 0}
+  "crearIngreso": { "nombre": "Andrea Prueba", "documento": "SINTETICO-001", "edad": 30 },
+  "corregirIngreso": {
+    "datos": { "nombre": "Andrea Prueba", "documento": "SINTETICO-001", "edad": 31 },
+    "version": 0
+  },
+  "clasificar": {
+    "nivel": 3,
+    "moduloId": 1,
+    "fc": 82,
+    "fr": 20,
+    "sistolica": 118,
+    "diastolica": 76,
+    "temperatura": 36.5,
+    "saturacion": 97,
+    "version": 1
+  },
+  "llamar": { "ingresoId": 1, "version": 2 },
+  "egresar": { "estado": "EGRESADO", "version": 3 },
+  "anularPendiente": { "motivo": "Se registró por error", "version": 0 }
 }
 ```
 
@@ -95,3 +108,5 @@ Ejecuta Playwright sobre una instancia de demostración con H2 vacía y separada
 ## Contribuir
 
 Agrupa en cada commit los archivos que resuelven el mismo cambio y escribe un mensaje que explique el resultado. Separa los cambios de formato de los cambios de comportamiento. Al hacer push, envía juntos los commits que completan el mismo ajuste del proyecto.
+
+Usa `npm --prefix frontend run format` para formatear el código del frontend y del backend. En CI, `npm --prefix frontend run format:check` comprueba el formato sin reescribir los archivos.
