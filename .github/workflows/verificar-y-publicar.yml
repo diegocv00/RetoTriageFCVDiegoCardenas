@@ -73,7 +73,7 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - name: Construir y arrancar la imagen
         run: |
-          docker build --label "org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}" -t "triurg:${GITHUB_SHA}" .
+          docker build --platform linux/amd64 --provenance=false --sbom=false -t "triurg:${GITHUB_SHA}" .
           docker run -d --name triurg-ci -e SPRING_PROFILES_ACTIVE=demo -p 127.0.0.1:8080:8080 "triurg:${GITHUB_SHA}"
           curl --fail --silent --show-error --retry 30 --retry-delay 2 --retry-all-errors --max-time 5 --retry-max-time 75 http://127.0.0.1:8080/salud
       - name: Probar flujo y accesibilidad en Chromium
@@ -87,7 +87,7 @@ jobs:
       - name: Conservar la imagen verificada
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         run: docker save "triurg:${GITHUB_SHA}" | gzip > "$RUNNER_TEMP/triurg-image.tar.gz"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         with:
           name: imagen-verificada
@@ -109,21 +109,27 @@ jobs:
       contents: read
       packages: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: imagen-verificada
           path: ${{ runner.temp }}
       - name: Publicar y arrancar por digest
         env:
-          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gzip -dc "$RUNNER_TEMP/triurg-image.tar.gz" | docker load
-          image="ghcr.io/${GITHUB_REPOSITORY,,}"
-          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          paquete="triurg-entrega"
+          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/$paquete"
+          printf '%s' "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
           docker tag "triurg:${GITHUB_SHA}" "$image:sha-${GITHUB_SHA}"
-          docker push "$image:sha-${GITHUB_SHA}" | tee "$RUNNER_TEMP/triurg-push.txt"
+          docker push --platform linux/amd64 "$image:sha-${GITHUB_SHA}" | tee "$RUNNER_TEMP/triurg-push.txt"
           digest="$(awk '/digest: sha256:/ {print $3}' "$RUNNER_TEMP/triurg-push.txt")"
           test -n "$digest"
+          visibilidad="$(gh api "users/$GITHUB_REPOSITORY_OWNER/packages/container/$paquete" --jq .visibility)"
+          if [[ "$visibilidad" != private ]]; then
+            echo "::error::El paquete GHCR tiene visibilidad $visibilidad."
+            exit 1
+          fi
           docker image rm "$image:sha-${GITHUB_SHA}" "triurg:${GITHUB_SHA}"
           docker pull "$image@$digest"
           docker run -d --name triurg-cd -e SPRING_PROFILES_ACTIVE=demo -p 127.0.0.1:8080:8080 "$image@$digest"
