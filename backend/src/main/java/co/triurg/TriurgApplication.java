@@ -7,6 +7,7 @@ import org.springframework.boot.WebApplicationType;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.Bean;
 
+/** Inicia el servidor o importa el archivo histórico y cierra al terminar. */
 @SpringBootApplication
 public class TriurgApplication {
     public static void main(String[] args) {

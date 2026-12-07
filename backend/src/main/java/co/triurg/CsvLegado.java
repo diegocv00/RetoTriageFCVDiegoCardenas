@@ -14,12 +14,14 @@ import java.time.format.ResolverStyle;
 import java.util.*;
 import org.apache.commons.csv.CSVFormat;
 import org.apache.commons.csv.CSVRecord;
+import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.stereotype.Component;
 
+/** Lee la hoja exportada como CSV y adapta sus formatos al sistema de urgencias. */
 @Component
 class CsvLegado {
     private static final ZoneId BOGOTA = ZoneId.of("America/Bogota");
@@ -43,6 +45,7 @@ class CsvLegado {
         };
     }
 
+    /** Valida las columnas y señala la fila que necesita revisión. */
     List<Legado> leer(Path ruta) throws IOException {
         try (var lector = new PushbackReader(Files.newBufferedReader(ruta, StandardCharsets.UTF_8))) {
             int inicial = lector.read();
@@ -67,8 +70,8 @@ class CsvLegado {
     }
 
     private Legado convertir(CSVRecord fila) {
-        String id = texto(fila, "id_ingreso", 50, true);
-        var datos = new DatosPersonales(texto(fila, "paciente", 180, true), texto(fila, "documento", 40, true),
+        String id = requerido(fila, "id_ingreso", 50);
+        var datos = new DatosPersonales(requerido(fila, "paciente", 180), requerido(fila, "documento", 40),
             Integer.parseInt(fila.get("edad").replaceFirst("(?i)\\s+años?$", "")));
         Instant llegada = fecha(fila.get("fecha")).atTime(hora(fila.get("hora_llegada"))).atZone(BOGOTA).toInstant();
         String[] tension = fila.get("ta").split("[/-]", -1);
@@ -94,7 +97,8 @@ class CsvLegado {
             case "EGRESADO" -> Estado.EGRESADO;
             default -> throw new IllegalArgumentException("Estado inválido.");
         };
-        return new Legado(id, datos, llegada, estado, nivel, signos, texto(fila, "observaciones", 1000, false));
+        String observaciones = texto(fila, "observaciones", 1000);
+        return new Legado(id, datos, llegada, estado, nivel, signos, observaciones.isEmpty() ? null : observaciones);
     }
 
     private static LocalDate fecha(String valor) {
@@ -122,15 +126,23 @@ class CsvLegado {
         return LocalTime.parse(compacta);
     }
 
-    private static Integer entero(String valor) {
+    private static @Nullable Integer entero(String valor) {
         return valor.isBlank() ? null : Integer.valueOf(valor.strip());
     }
 
-    private static String texto(CSVRecord registro, String campo, int limite, boolean requerido) {
+    private static String requerido(CSVRecord registro, String campo, int limite) {
+        String valor = texto(registro, campo, limite);
+        if (valor.isEmpty()) {
+            throw new IllegalArgumentException("Falta un dato obligatorio.");
+        }
+        return valor;
+    }
+
+    private static String texto(CSVRecord registro, String campo, int limite) {
         String valor = registro.get(campo).strip();
-        if (valor.length() > limite || (requerido && valor.isEmpty())) {
+        if (valor.length() > limite) {
             throw new IllegalArgumentException("Texto inválido.");
         }
-        return valor.isEmpty() ? null : valor;
+        return valor;
     }
 }

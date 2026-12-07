@@ -10,6 +10,7 @@ import java.security.Principal;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.jspecify.annotations.Nullable;
 import org.springframework.http.*;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.core.Authentication;
@@ -19,6 +20,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.server.ResponseStatusException;
 
+/** Expone las operaciones que usa la interfaz de urgencias. */
 @RestController
 @RequestMapping("/api/v1")
 class UrgenciasController {
@@ -41,7 +43,7 @@ class UrgenciasController {
 
     @GetMapping("/ingresos")
     Pagina listar(@RequestParam(defaultValue = "") @Size(max = 180) String q,
-                  @RequestParam(required = false) Estado estado,
+                  @RequestParam(required = false) @Nullable Estado estado,
                   @RequestParam(defaultValue = "0") @PositiveOrZero int pagina) {
         return servicio.listar(q, estado, pagina);
     }
@@ -95,6 +97,7 @@ class UrgenciasController {
     }
 }
 
+/** Comprueba que la aplicación puede consultar la base antes de recibir tráfico. */
 @RestController
 class SaludController {
     private final JdbcClient db;
@@ -110,6 +113,7 @@ class SaludController {
     }
 }
 
+/** Devuelve mensajes legibles cuando una operación o sus datos no son válidos. */
 @RestControllerAdvice
 class ErroresApi {
     @ExceptionHandler(MethodArgumentNotValidException.class)

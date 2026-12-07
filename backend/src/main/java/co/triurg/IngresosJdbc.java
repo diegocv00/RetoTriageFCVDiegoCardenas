@@ -10,12 +10,15 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.Optional;
+import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.stereotype.Repository;
 import org.springframework.web.server.ResponseStatusException;
 
+/** Lee y escribe los ingresos, los módulos y el historial en la base H2. */
 @Repository
 class IngresosJdbc {
     private static final int TAMANO_PAGINA = 25;
@@ -30,6 +33,7 @@ class IngresosJdbc {
         this.db = db;
     }
 
+    /** Reserva la cola mientras se guarda un cambio que afecta al siguiente turno. */
     void bloquearCola() {
         db.sql("SELECT id FROM bloqueo_cola WHERE id = 1 FOR UPDATE").query(Integer.class).single();
     }
@@ -40,7 +44,7 @@ class IngresosJdbc {
             .orElseThrow(() -> new ResponseStatusException(NOT_FOUND, "Ingreso no encontrado."));
     }
 
-    Pagina listar(String texto, Estado estado, int pagina) {
+    Pagina listar(String texto, @Nullable Estado estado, int pagina) {
         String busqueda = texto.strip().toLowerCase(Locale.ROOT);
         String filtroEstado = estado == null ? "" : " AND i.estado = :estado";
         var consulta = db.sql(INGRESOS + """
@@ -94,7 +98,7 @@ class IngresosJdbc {
             VALUES (:nombre, :documento, :edad, :llegada, 'PENDIENTE_TRIAGE')
             """).param("nombre", datos.nombre().strip()).param("documento", datos.documento().strip())
             .param("edad", datos.edad()).param("llegada", fecha(llegada)).update(llaves, "ID");
-        return llaves.getKey().longValue();
+        return Objects.requireNonNull(llaves.getKey(), "H2 no devolvió el ID del ingreso.").longValue();
     }
 
     boolean existeLegado(String id) {
@@ -117,7 +121,7 @@ class IngresosJdbc {
             .param("sistolica", signos.sistolica()).param("diastolica", signos.diastolica())
             .param("temperatura", signos.temperatura()).param("saturacion", signos.saturacion())
             .param("observaciones", entrada.observaciones()).update(llaves, "ID");
-        return llaves.getKey().longValue();
+        return Objects.requireNonNull(llaves.getKey(), "H2 no devolvió el ID del ingreso importado.").longValue();
     }
 
     int corregir(long id, Correccion cambio) {
@@ -140,14 +144,15 @@ class IngresosJdbc {
             .param("temperatura", c.temperatura()).param("saturacion", c.saturacion()).update();
     }
 
-    int cambiarEstado(long id, long version, Estado estado, Integer modulo) {
+    int cambiarEstado(long id, long version, Estado estado, @Nullable Integer modulo) {
         return db.sql("""
             UPDATE ingreso SET estado = :estado, modulo_id = COALESCE(:modulo, modulo_id), version = version + 1
             WHERE id = :id AND version = :version
             """).param("id", id).param("version", version).param("estado", estado.name()).param("modulo", modulo).update();
     }
 
-    void registrarEvento(Ingreso ingreso, Instant instante, String operador, String tipo, String detalle) {
+    /** Registra el estado que resultó del cambio, junto con la fecha y el operador. */
+    void registrarEvento(Ingreso ingreso, Instant instante, String operador, String tipo, @Nullable String detalle) {
         db.sql("""
             INSERT INTO evento_ingreso (ingreso_id, fecha, operador, tipo, estado, nivel, detalle)
             VALUES (:id, :fecha, :operador, :tipo, :estado, :nivel, :detalle)

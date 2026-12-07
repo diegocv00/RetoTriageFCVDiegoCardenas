@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
+import java.util.Objects;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -32,7 +33,7 @@ class PersistenciaH2Test {
             var filas = csv.leer(archivo);
             assertThat(filas).hasSize(3);
             assertThat(servicio.importar(filas)).isEqualTo(new Urgencias.ResultadoImportacion(3, 0, 1));
-            var siguiente = servicio.cola().siguiente();
+            var siguiente = Objects.requireNonNull(servicio.cola().siguiente());
             assertThat(siguiente.llegada()).isEqualTo(Instant.parse("2026-03-02T12:05:00Z"));
             assertThat(siguiente.modulo()).isNull();
             id = siguiente.id();
@@ -45,12 +46,14 @@ class PersistenciaH2Test {
             var csv = app.getBean(CsvLegado.class);
             app.getBean(Flyway.class).validate();
             assertThat(servicio.importar(csv.leer(archivo))).isEqualTo(new Urgencias.ResultadoImportacion(0, 3, 0));
-            assertThat(servicio.listar("S-110", null, 0).elementos()).hasSize(2)
-                .anyMatch(Urgencias.Ingreso::legadoIncompleto);
+            var estadosDeLegado = servicio.listar("S-110", null, 0).elementos().stream()
+                .map(ingreso -> ingreso.legadoIncompleto())
+                .toList();
+            assertThat(estadosDeLegado).containsExactlyInAnyOrder(false, true);
             assertThat(servicio.detalle(id).historial()).extracting(Urgencias.Evento::tipo).containsExactly("IMPORTACION");
             var llamado = servicio.llamar(new Urgencias.Llamado(id, 0L, 2), "prueba");
             assertThat(llamado.estado()).isEqualTo(Urgencias.Estado.EN_ATENCION);
-            assertThat(llamado.modulo().id()).isEqualTo(2);
+            assertThat(Objects.requireNonNull(llamado.modulo()).id()).isEqualTo(2);
         }
     }
 

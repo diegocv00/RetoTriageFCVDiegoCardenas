@@ -18,10 +18,12 @@ import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.web.SecurityFilterChain;
 
+/** Configura los permisos, las cuentas y el catálogo de módulos. */
 @Configuration
 class Configuracion {
     private static final Set<String> PERFILES = Set.of("ADMISIONES", "TRIAGE", "ATENCION");
 
+    /** Comprueba el perfil antes de permitir un cambio en la API. */
     @Bean
     @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
     SecurityFilterChain seguridad(HttpSecurity http) throws Exception {

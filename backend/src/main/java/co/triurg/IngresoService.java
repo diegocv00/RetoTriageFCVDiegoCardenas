@@ -8,10 +8,13 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Objects;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+/** Aplica las reglas de admisión, triage y atención, y registra cada cambio. */
 @Service
 class IngresoService {
     private final IngresosJdbc ingresos;
@@ -22,7 +25,7 @@ class IngresoService {
         this.reloj = reloj;
     }
 
-    Pagina listar(String q, Estado estado, int pagina) {
+    Pagina listar(String q, @Nullable Estado estado, int pagina) {
         return ingresos.listar(q, estado, pagina);
     }
 
@@ -57,6 +60,7 @@ class IngresoService {
         return evento(id, reloj.instant(), operador, "CORRECCION", "Se actualizaron los datos del ingreso.");
     }
 
+    /** Completa el triage y deja al paciente en espera con un módulo asignado. */
     @Transactional
     public Ingreso clasificar(long id, Clasificacion datos, String operador) {
         ingresos.bloquearCola();
@@ -96,12 +100,14 @@ class IngresoService {
         evento(id, reloj.instant(), operador, "ANULACION", anulacion.motivo().strip());
     }
 
+    /** Toma el primer turno de la misma lista que se muestra en pantalla. */
     Cola cola() {
         Instant ahora = reloj.instant();
         var elementos = ingresos.enEspera().stream().map(ingreso -> turno(ingreso, ahora)).toList();
         return new Cola(elementos, elementos.isEmpty() ? null : elementos.getFirst(), ahora);
     }
 
+    /** Comprueba que el turno sigue al frente antes de iniciar la atención. */
     @Transactional
     public Ingreso llamar(Llamado llamado, String operador) {
         ingresos.bloquearCola();
@@ -110,15 +116,17 @@ class IngresoService {
             throw conflicto("El siguiente turno cambió. Revisa la cola antes de volver a llamar.");
         }
         Integer modulo = llamado.moduloId();
-        if (primero.modulo() == null) {
+        Modulo moduloActual = primero.modulo();
+        if (moduloActual == null) {
             validarModulo(modulo);
-        } else if (modulo != null && modulo != primero.modulo().id()) {
+        } else if (modulo != null && modulo != moduloActual.id()) {
             throw conflicto("El turno ya tiene un módulo asignado.");
         }
         verificarActualizacion(ingresos.cambiarEstado(primero.id(), primero.version(), EN_ATENCION, modulo));
         return evento(primero.id(), reloj.instant(), operador, "LLAMADO", null);
     }
 
+    /** Guarda los registros nuevos del archivo y cuenta los que ya existían. */
     @Transactional
     public ResultadoImportacion importar(List<Legado> filas) {
         ingresos.bloquearCola();
@@ -142,6 +150,7 @@ class IngresoService {
         return new ResultadoImportacion(importados, existentes, incompletos);
     }
 
+    /** Devuelve el tiempo acordado para cada nivel, contado desde la llegada. */
     static int limiteMinutos(int nivel) {
         return switch (nivel) {
             case 1 -> 0;
@@ -154,19 +163,20 @@ class IngresoService {
     }
 
     private static Turno turno(Ingreso ingreso, Instant ahora) {
-        int limite = limiteMinutos(ingreso.nivel());
+        int nivel = Objects.requireNonNull(ingreso.nivel(), "Un ingreso en espera necesita nivel de triage.");
+        int limite = limiteMinutos(nivel);
         long espera = Math.max(0, Duration.between(ingreso.llegada(), ahora).toMinutes());
-        return new Turno(ingreso.id(), ingreso.turno(), ingreso.nombre(), ingreso.llegada(), ingreso.nivel(),
+        return new Turno(ingreso.id(), ingreso.turno(), ingreso.nombre(), ingreso.llegada(), nivel,
             ingreso.modulo(), limite, espera, espera >= limite, ingreso.version());
     }
 
-    private Ingreso evento(long id, Instant fecha, String operador, String tipo, String detalle) {
+    private Ingreso evento(long id, Instant fecha, String operador, String tipo, @Nullable String detalle) {
         Ingreso ingreso = ingresos.buscar(id);
         ingresos.registrarEvento(ingreso, fecha, operador, tipo, detalle);
         return ingreso;
     }
 
-    private void validarModulo(Integer id) {
+    private void validarModulo(@Nullable Integer id) {
         if (id == null || !ingresos.moduloActivo(id)) {
             throw new ResponseStatusException(BAD_REQUEST, "Selecciona un módulo activo.");
         }

@@ -5,7 +5,11 @@ import jakarta.validation.constraints.*;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 
+/** Define los datos que se comparten entre la API, las reglas de urgencias y la base. */
+@NullMarked
 final class Urgencias {
     private Urgencias() {}
 
@@ -26,30 +30,35 @@ final class Urgencias {
     record CambioEstado(@NotNull Estado estado, @NotNull @PositiveOrZero Long version) {}
     record Anulacion(@NotBlank @Size(max = 500) String motivo, @NotNull @PositiveOrZero Long version) {}
     record Llamado(@NotNull @Positive Long ingresoId, @NotNull @PositiveOrZero Long version,
-                   @Positive Integer moduloId) {}
+                   @Positive @Nullable Integer moduloId) {}
 
     record Modulo(int id, String nombre) {}
-    record Signos(Integer fc, Integer fr, Integer sistolica, Integer diastolica,
-                  BigDecimal temperatura, Integer saturacion) {
+    /** Los signos pueden estar vacíos antes del triage o al importar un registro histórico. */
+    record Signos(@Nullable Integer fc, @Nullable Integer fr, @Nullable Integer sistolica,
+                  @Nullable Integer diastolica, @Nullable BigDecimal temperatura, @Nullable Integer saturacion) {
         boolean completos() {
             return fc != null && fr != null && sistolica != null && diastolica != null
                 && temperatura != null && saturacion != null;
         }
     }
 
-    record Ingreso(long id, String turno, String legadoId, String nombre, String documento, int edad,
-                   Instant llegada, Estado estado, Integer nivel, Modulo modulo, Signos signos,
-                   boolean legadoIncompleto, String observaciones, long version) {}
+    /** Datos de una visita a urgencias y su estado actual. */
+    record Ingreso(long id, String turno, @Nullable String legadoId, String nombre, String documento, int edad,
+                   Instant llegada, Estado estado, @Nullable Integer nivel, @Nullable Modulo modulo, Signos signos,
+                   boolean legadoIncompleto, @Nullable String observaciones, long version) {}
 
-    record Evento(Instant fecha, String operador, String tipo, Estado estado, Integer nivel, String detalle) {}
+    /** Guarda quién hizo un cambio y cuándo. El nivel y el detalle se incluyen si corresponden. */
+    record Evento(Instant fecha, String operador, String tipo, Estado estado,
+                  @Nullable Integer nivel, @Nullable String detalle) {}
     record Detalle(Ingreso ingreso, List<Evento> historial) {}
     record Pagina(List<Ingreso> elementos, int pagina, boolean hayMas) {}
 
-    record Turno(long id, String turno, String nombre, Instant llegada, int nivel, Modulo modulo,
+    /** Información de un paciente en espera, con el tiempo transcurrido y su límite. */
+    record Turno(long id, String turno, String nombre, Instant llegada, int nivel, @Nullable Modulo modulo,
                  int limiteMinutos, long esperaMinutos, boolean tiempoCumplido, long version) {}
-    record Cola(List<Turno> elementos, Turno siguiente, Instant actualizadoEn) {}
+    record Cola(List<Turno> elementos, @Nullable Turno siguiente, Instant actualizadoEn) {}
 
     record Legado(String legadoId, DatosPersonales datos, Instant llegada, Estado estado, int nivel,
-                  Signos signos, String observaciones) {}
+                  Signos signos, @Nullable String observaciones) {}
     record ResultadoImportacion(int importados, int existentes, int incompletos) {}
 }
