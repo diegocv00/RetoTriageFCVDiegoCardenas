@@ -1,6 +1,6 @@
 import { Activity, ArrowRight, CircleAlert, Clock3, History, ListOrdered, MapPin, RefreshCw, UsersRound } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { duracion, estados, fecha, hora, niveles } from './modelo'
+import { duracion, estados, estadosIngreso, fecha, hora, niveles } from './modelo'
 import type { Cola, Estado, Ingreso, Perfil, Turno } from './modelo'
 
 export function Nivel({ nivel }: { nivel: number | null }) {
@@ -182,5 +182,5 @@ export function ListaIngresos({ elementos, cargando, acciones }: {
 
 export const filtros: { valor: Estado | ''; texto: string }[] = [
   { valor: '', texto: 'Todos los estados' },
-  ...Object.entries(estados).map(([valor, texto]) => ({ valor: valor as Estado, texto })),
+  ...estadosIngreso.map(valor => ({ valor, texto: estados[valor] })),
 ]

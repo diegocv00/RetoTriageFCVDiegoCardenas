@@ -3,9 +3,9 @@ import {
 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { api, consultar, eventoSesionVencida, mensajeError, SolicitudError } from './api'
+import { api, eventoSesionVencida, mensajeError, SolicitudError } from './api'
 import { Campo, DatosIngreso, DatosTriage, Dialogo, Formulario, Motivo, SelectorModulo } from './Formularios'
-import { estados, etiquetasEvento, fecha, hora, niveles, nombresPerfil } from './modelo'
+import { esEstado, estados, etiquetasEvento, fecha, hora, niveles, nombresPerfil } from './modelo'
 import type { Cola, DatosPersonales, Detalle, Estado, Ingreso, Modulo, Pagina, Perfil, Sesion, Turno, Vista } from './modelo'
 import { filtros, ListaIngresos, Nivel, Sala } from './Vistas'
 
@@ -24,7 +24,7 @@ export default function App() {
 
   useEffect(() => {
     const ctrl = new AbortController()
-    consultar<Sesion>('/sesion', ctrl.signal)
+    api.sesion(ctrl.signal)
       .then(setSesion)
       .catch(() => {})
       .finally(() => { if (!ctrl.signal.aborted) setCargando(false) })
@@ -107,7 +107,7 @@ function Tablero({ sesion, alSalir }: { sesion: Sesion; alSalir: () => void }) {
     const ctrl = new AbortController()
     solicitudCola.current = ctrl
     try {
-      const datos = await consultar<Cola>('/cola', ctrl.signal)
+      const datos = await api.cola(ctrl.signal)
       if (!ctrl.signal.aborted) {
         setCola(datos)
         setConexion('activa')
@@ -238,7 +238,7 @@ function PanelIngresos({ historial, perfil, revision, abrir }: {
     if (estado) query.set('estado', estado)
     setCargando(true)
     setError('')
-    consultar<Pagina>(`/ingresos?${query}`, ctrl.signal).then(resultado => { if (!ctrl.signal.aborted) setDatos(resultado) })
+    api.ingresos(query, ctrl.signal).then(resultado => { if (!ctrl.signal.aborted) setDatos(resultado) })
       .catch(causa => { if (!ctrl.signal.aborted) setError(mensajeError(causa)) })
       .finally(() => { if (!ctrl.signal.aborted) setCargando(false) })
     return () => ctrl.abort()
@@ -258,7 +258,11 @@ function PanelIngresos({ historial, perfil, revision, abrir }: {
       </div>
       <div className="campo">
         <label htmlFor="estado">Estado</label>
-        <select id="estado" value={estado} onChange={evento => { setEstado(evento.target.value as Estado | ''); setPagina(0) }}>
+        <select id="estado" value={estado} onChange={evento => {
+          const valor = evento.currentTarget.value
+          setEstado(esEstado(valor) ? valor : '')
+          setPagina(0)
+        }}>
           {filtros.map(filtro => <option key={filtro.valor} value={filtro.valor}>{filtro.texto}</option>)}
         </select>
       </div>
@@ -307,13 +311,14 @@ function ModalAccion({ accion, cerrar, completar, refrescarCola, colaVigente }: 
   useEffect(() => {
     if (!requiereModulo) return
     const ctrl = new AbortController()
-    consultar<Modulo[]>('/modulos', ctrl.signal).then(setModulos)
+    api.modulos(ctrl.signal).then(setModulos)
       .catch(error => { if (!ctrl.signal.aborted) setErrorModulos(mensajeError(error)) })
     return () => ctrl.abort()
   }, [requiereModulo])
 
   if (accion.tipo === 'detalle') return <Dialogo titulo="Detalle del ingreso" cerrar={cerrar}><Historial id={accion.ingreso.id} /></Dialogo>
 
+  const tipo = accion.tipo
   const titulos = {
     nuevo: 'Registrar ingreso', editar: 'Corregir datos', triage: 'Clasificación de triage', retirar: 'Registrar retiro',
     egresar: 'Registrar egreso', anular: 'Anular ingreso', llamar: 'Iniciar atención',
@@ -328,35 +333,35 @@ function ModalAccion({ accion, cerrar, completar, refrescarCola, colaVigente }: 
 
   async function guardar(datos: FormData) {
     const personal = (): DatosPersonales => ({
-      nombre: String(datos.get('nombre')), documento: String(datos.get('documento')), edad: Number(datos.get('edad')),
+      nombre: String(datos.get('nombre') ?? ''), documento: String(datos.get('documento') ?? ''), edad: Number(datos.get('edad')),
     })
     const numero = (campo: string) => Number(datos.get(campo))
     try {
       switch (accion.tipo) {
-        case 'nuevo': await api.guardar('/ingresos', 'POST', personal()); break
+        case 'nuevo': await api.registrar(personal()); break
         case 'editar':
-          await api.guardar(`/ingresos/${accion.ingreso.id}`, 'PUT', { datos: personal(), version: accion.ingreso.version }); break
+          await api.corregir(accion.ingreso.id, { datos: personal(), version: accion.ingreso.version }); break
         case 'triage':
-          await api.guardar(`/ingresos/${accion.ingreso.id}/triage`, 'PUT', {
+          await api.clasificar(accion.ingreso.id, {
             nivel: numero('nivel'), moduloId: numero('moduloId'), fc: numero('fc'), fr: numero('fr'),
             sistolica: numero('sistolica'), diastolica: numero('diastolica'), temperatura: numero('temperatura'),
             saturacion: numero('saturacion'), version: accion.ingreso.version,
           }); break
         case 'retirar':
         case 'egresar':
-          await api.guardar(`/ingresos/${accion.ingreso.id}/estado`, 'PUT', {
+          await api.cambiarEstado(accion.ingreso.id, {
             estado: accion.tipo === 'retirar' ? 'RETIRADO' : 'EGRESADO', version: accion.ingreso.version,
           }); break
         case 'anular':
-          await api.guardar(`/ingresos/${accion.ingreso.id}`, 'DELETE', { motivo: datos.get('motivo'), version: accion.ingreso.version }); break
+          await api.anular(accion.ingreso.id, { motivo: String(datos.get('motivo') ?? ''), version: accion.ingreso.version }); break
         case 'llamar':
           if (!colaVigente) throw new SolicitudError(409, {}, 'Actualiza la cola antes de confirmar el llamado.')
-          await api.guardar('/cola/llamados', 'POST', {
+          await api.llamar({
             ingresoId: accion.turno.id, version: accion.turno.version,
             moduloId: accion.turno.modulo ? undefined : numero('moduloId'),
           }); break
       }
-      completar(mensajes[accion.tipo as keyof typeof mensajes])
+      completar(mensajes[tipo])
     } catch (error) {
       if (accion.tipo === 'llamar') await refrescarCola()
       throw error
@@ -383,7 +388,7 @@ function Historial({ id }: { id: number }) {
   const [error, setError] = useState('')
   useEffect(() => {
     const ctrl = new AbortController()
-    consultar<Detalle>(`/ingresos/${id}`, ctrl.signal).then(setDatos)
+    api.detalle(id, ctrl.signal).then(setDatos)
       .catch(causa => { if (!ctrl.signal.aborted) setError(mensajeError(causa)) })
     return () => ctrl.abort()
   }, [id])

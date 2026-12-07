@@ -41,9 +41,24 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
       - run: npm run lint
-      - run: npm run typecheck
       - run: npm test
       - run: npm run build
+
+  tipos:
+    name: Frontend · Typecheck estricto
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+        working-directory: frontend
+      - run: npm run typecheck
+        working-directory: frontend
 
   base-de-datos:
     name: Base de datos · H2 y Flyway
@@ -61,7 +76,7 @@ jobs:
 
   integrada:
     name: Flujo integrado · Admisiones, Triage y Atención
-    needs: [backend, frontend, base-de-datos]
+    needs: [backend, frontend, tipos, base-de-datos]
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
