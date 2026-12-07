@@ -4,7 +4,7 @@ import {
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { api, eventoSesionVencida, mensajeError, SolicitudError } from './api'
-import { Campo, DatosIngreso, DatosTriage, Dialogo, Formulario, Motivo, SelectorModulo } from './Formularios'
+import { Campo, CampoContrasena, DatosIngreso, DatosTriage, Dialogo, Formulario, Motivo, SelectorModulo } from './Formularios'
 import { esEstado, estados, etiquetasEvento, fecha, hora, niveles, nombresPerfil } from './modelo'
 import type { Cola, DatosPersonales, Detalle, Estado, Ingreso, Modulo, Pagina, Perfil, Sesion, Turno, Vista } from './modelo'
 import { filtros, ListaIngresos, Nivel, Sala } from './Vistas'
@@ -82,8 +82,9 @@ function Acceso({ entrar, vencida }: { entrar: (sesion: Sesion) => void; vencida
         <h2 id="titulo-acceso">Iniciar sesión</h2>
         <p className="texto-secundario">Ingresa con tu cuenta del servicio.</p>
         {vencida && <p className="aviso advertencia" role="status">Tu sesión venció. Ingresa de nuevo para continuar.</p>}
-        <Campo etiqueta="Usuario" name="usuario" autoComplete="username" required maxLength={100} autoCapitalize="none" />
-        <Campo etiqueta="Contraseña" name="clave" type="password" autoComplete="current-password" required />
+        <Campo etiqueta="Usuario" name="usuario" autoComplete="username" autoCapitalize="none"
+          autoCorrect="off" spellCheck={false} required maxLength={100} />
+        <CampoContrasena />
         {mensaje && <p className="aviso error" role="alert">{mensaje}</p>}
         <button className="boton boton-principal" disabled={enviando}>{enviando ? 'Ingresando…' : 'Ingresar'}<ArrowRight size={18} aria-hidden="true" /></button>
       </form>

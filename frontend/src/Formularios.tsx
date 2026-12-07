@@ -1,4 +1,4 @@
-import { X } from 'lucide-react'
+import { Eye, EyeOff, X } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 import type { FormEvent, InputHTMLAttributes, ReactNode, SyntheticEvent } from 'react'
 import { mensajeError, SolicitudError } from './api'
@@ -28,7 +28,11 @@ export function Dialogo({ titulo, cerrar, children }: { titulo: string; cerrar: 
   )
 }
 
-type CampoProps = InputHTMLAttributes<HTMLInputElement> & { etiqueta: string; error?: string }
+type CampoProps = InputHTMLAttributes<HTMLInputElement> & {
+  etiqueta: string
+  error?: string
+  accion?: (id: string) => ReactNode
+}
 
 type Control = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
 
@@ -56,14 +60,34 @@ function useValidacion(error?: string) {
   }
 }
 
-export function Campo({ etiqueta, error, ...props }: CampoProps) {
+export function Campo({ etiqueta, error, accion, ...props }: CampoProps) {
   const { control, mensaje, idError } = useValidacion(error)
+  const entrada = <input {...props} {...control} />
   return (
     <div className="campo">
       <label htmlFor={control.id}>{etiqueta}</label>
-      <input {...props} {...control} />
+      {accion ? <div className="campo-con-accion">{entrada}{accion(control.id)}</div> : entrada}
       {mensaje && <span id={idError} className="error-campo">{mensaje}</span>}
     </div>
+  )
+}
+
+/** Empieza con la contraseña oculta y permite verla sin perder lo escrito. */
+export function CampoContrasena() {
+  const [visible, setVisible] = useState(false)
+  const texto = visible ? 'Ocultar' : 'Mostrar'
+  const Icono = visible ? EyeOff : Eye
+
+  return (
+    <Campo etiqueta="Contraseña" name="clave" type={visible ? 'text' : 'password'} autoComplete="current-password"
+      autoCapitalize="none" spellCheck={false} required
+      accion={id => (
+        <button type="button" className="boton boton-secundario" aria-label={`${texto} contraseña`}
+          aria-controls={id} onClick={() => setVisible(vista => !vista)}>
+          <Icono size={17} aria-hidden="true" /> {texto}
+        </button>
+      )}
+    />
   )
 }
 

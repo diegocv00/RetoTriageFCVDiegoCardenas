@@ -173,6 +173,8 @@ tbody tr:hover > * { background: #f7faff; }
 .error, .error-campo { color: #982435; }
 .error { background: #fcedf0; border-color: #ecc5cd; }
 .campo { display: flex; flex-direction: column; gap: .38rem; min-width: 0; }
+.campo-con-accion { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .45rem; }
+.campo-con-accion input { min-width: 0; }
 .campo label, legend { font-size: .86rem; font-weight: 700; }
 .campo :is(input, textarea, select) { width: 100%; padding: .55rem .62rem; border: 1px solid #b8c5d8; border-radius: .52rem; background: white; color: var(--tinta); min-height: 2.65rem; }
 .campo [aria-invalid="true"] { border-color: #a4202c; }
@@ -205,7 +207,7 @@ dialog::backdrop { background: #0f2035a8; }
 .acceso-formulario { display: grid; place-items: center; padding: 1.5rem; }
 .tarjeta-acceso { width: min(100%, 24rem); display: grid; gap: .95rem; background: white; padding: clamp(1.2rem, 3vw, 2rem); border: 1px solid var(--borde); border-radius: .95rem; box-shadow: var(--sombra); }
 .tarjeta-acceso h2 { font-size: 1.5rem; }
-.tarjeta-acceso .boton { margin-top: .25rem; }
+.tarjeta-acceso > .boton { margin-top: .25rem; }
 
 @media (max-width: 56rem) {
   .aplicacion { grid-template-columns: minmax(0, 1fr); }

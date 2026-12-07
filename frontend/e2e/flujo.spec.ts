@@ -10,6 +10,24 @@ async function iniciarSesion(page: Page, usuario: string, clave: string) {
   await expect(page.getByRole('heading', { name: 'Sala de espera' })).toBeVisible()
 }
 
+test('permite mostrar y volver a ocultar la contraseña antes de entrar', async ({ page }) => {
+  await page.goto('/')
+  const clave = page.getByLabel('Contraseña', { exact: true })
+  const mostrar = page.getByRole('button', { name: 'Mostrar contraseña' })
+
+  await clave.fill('Contraseña de prueba')
+  await expect(clave).toHaveAttribute('type', 'password')
+  await mostrar.focus()
+  await page.keyboard.press('Enter')
+  await expect(clave).toHaveAttribute('type', 'text')
+  await expect(clave).toHaveValue('Contraseña de prueba')
+
+  await page.getByRole('button', { name: 'Ocultar contraseña' }).click()
+  await expect(clave).toHaveAttribute('type', 'password')
+  await expect(clave).toHaveValue('Contraseña de prueba')
+  await expect(page.getByRole('heading', { name: 'Iniciar sesión' })).toBeVisible()
+})
+
 test('Admisiones registra, Triage clasifica y Atención llama y egresa', async ({ browser, baseURL }) => {
   const contextos = await Promise.all(Array.from({ length: 3 }, () => browser.newContext({ baseURL })))
   const [adm, triage, atencion] = await Promise.all(contextos.map(contexto => contexto.newPage()))
