@@ -5,6 +5,7 @@ import { mensajeError, SolicitudError } from './api'
 import { niveles } from './modelo'
 import type { Ingreso, Modulo } from './modelo'
 
+/** Abre una ventana de trabajo y devuelve el foco al control de origen al cerrarla. */
 export function Dialogo({ titulo, cerrar, children }: { titulo: string; cerrar: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null)
   const tituloId = useId()
@@ -36,6 +37,7 @@ type CampoProps = InputHTMLAttributes<HTMLInputElement> & {
 
 type Control = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
 
+/** Vincula el mensaje visible al campo para que también pueda leerse con ayudas de acceso. */
 function useValidacion(error?: string) {
   const id = useId()
   const [nativo, setNativo] = useState('')
@@ -105,6 +107,7 @@ export function SelectorModulo({ modulos, inicial, error }: { modulos: Modulo[];
   )
 }
 
+/** Envía los datos una vez y muestra lo que debe revisarse si el servidor los rechaza. */
 export function Formulario({ children, boton, cerrar, guardar, peligro = false, descripcion }: {
   children?: (errores: Record<string, string>) => ReactNode
   boton: string
@@ -148,6 +151,7 @@ export function Formulario({ children, boton, cerrar, guardar, peligro = false, 
   )
 }
 
+/** Pide los datos de identificación para registrar o corregir una visita. */
 export function DatosIngreso({ ingreso, errores }: { ingreso?: Ingreso; errores: Record<string, string> }) {
   return <>
     <Campo name="nombre" etiqueta="Nombre completo" required maxLength={180} defaultValue={ingreso?.nombre}
@@ -161,6 +165,7 @@ export function DatosIngreso({ ingreso, errores }: { ingreso?: Ingreso; errores:
   </>
 }
 
+/** Reúne el nivel, el módulo y los signos necesarios para guardar el triage. */
 export function DatosTriage({ ingreso, modulos, errores }: {
   ingreso: Ingreso; modulos: Modulo[]; errores: Record<string, string>
 }) {

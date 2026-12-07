@@ -32,6 +32,7 @@ type SalaProps = {
   llamar: (turno: Turno) => void
 }
 
+/** Presenta el siguiente turno y la lista priorizada, con aviso si se pierde la conexión. */
 export function Sala({ cola, conexion, perfil, refrescar, llamar }: SalaProps) {
   const siguiente = cola?.siguiente
   const lista = cola?.elementos ?? []
@@ -148,6 +149,7 @@ function EsperaTurno({ turno }: { turno: Turno }) {
   </>
 }
 
+/** Presenta los ingresos encontrados y las acciones disponibles para cada paciente. */
 export function ListaIngresos({ elementos, cargando, acciones }: {
   elementos: Ingreso[]; cargando: boolean; acciones: (ingreso: Ingreso) => ReactNode
 }) {

@@ -17,6 +17,7 @@ type Accion =
 const operaciones: Record<Perfil, string> = { ADMISIONES: 'Admisiones', TRIAGE: 'Clasificación', ATENCION: 'En atención' }
 const filtroInicial: Record<Perfil, Estado | ''> = { ADMISIONES: '', TRIAGE: 'PENDIENTE_TRIAGE', ATENCION: 'EN_ATENCION' }
 
+/** Recupera la sesión y decide si mostrar el acceso o el tablero del personal. */
 export default function App() {
   const [sesion, setSesion] = useState<Sesion | null>(null)
   const [cargando, setCargando] = useState(true)
@@ -48,6 +49,7 @@ function Marca() {
   </div>
 }
 
+/** Recoge las credenciales y muestra un mensaje si el acceso falla. */
 function Acceso({ entrar, vencida }: { entrar: (sesion: Sesion) => void; vencida: boolean }) {
   const [mensaje, setMensaje] = useState('')
   const [enviando, setEnviando] = useState(false)
@@ -92,6 +94,7 @@ function Acceso({ entrar, vencida }: { entrar: (sesion: Sesion) => void; vencida
   </main>
 }
 
+/** Organiza las pantallas del perfil y mantiene la cola al día mientras está visible. */
 function Tablero({ sesion, alSalir }: { sesion: Sesion; alSalir: () => void }) {
   const [vista, setVista] = useState<Vista>('cola')
   const [accion, setAccion] = useState<Accion | null>(null)
@@ -222,6 +225,7 @@ function Tablero({ sesion, alSalir }: { sesion: Sesion; alSalir: () => void }) {
   </div>
 }
 
+/** Busca ingresos por nombre, documento y estado, y muestra los resultados por página. */
 function PanelIngresos({ historial, perfil, revision, abrir }: {
   historial: boolean; perfil: Perfil; revision: number; abrir: (accion: Accion) => void
 }) {
@@ -282,6 +286,7 @@ function PanelIngresos({ historial, perfil, revision, abrir }: {
   </section>
 }
 
+/** Muestra las acciones permitidas según el perfil y el estado del ingreso. */
 export function AccionesIngreso({ ingreso, historial, perfil, abrir }: {
   ingreso: Ingreso; historial: boolean; perfil: Perfil; abrir: (accion: Accion) => void
 }) {
@@ -301,6 +306,7 @@ export function AccionesIngreso({ ingreso, historial, perfil, abrir }: {
   </>
 }
 
+/** Abre el formulario adecuado y envía los datos al confirmar la acción. */
 function ModalAccion({ accion, cerrar, completar, refrescarCola, colaVigente }: {
   accion: Accion; cerrar: () => void; completar: (mensaje: string) => void
   refrescarCola: () => Promise<void>; colaVigente: boolean
@@ -384,6 +390,7 @@ function ModalAccion({ accion, cerrar, completar, refrescarCola, colaVigente }: 
   </Dialogo>
 }
 
+/** Muestra los datos de la visita y los cambios anotados desde su llegada. */
 function Historial({ id }: { id: number }) {
   const [datos, setDatos] = useState<Detalle | null>(null)
   const [error, setError] = useState('')

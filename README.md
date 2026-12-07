@@ -72,7 +72,8 @@ Ejemplos de cuerpos JSON:
 ## Verificaciones y publicación
 
 - **Backend** ejecuta las pruebas HTTP de API, perfiles, concurrencia y tiempos con H2 en memoria.
-- **Frontend** ejecuta lint, TypeScript, pruebas de interfaz y un build reproducible con `npm ci`.
+- **Frontend** ejecuta lint, pruebas de interfaz y un build reproducible con `npm ci`.
+- **Typecheck** comprueba por separado los tipos de la aplicación y de las pruebas de TypeScript.
 - **Base de datos** usa un archivo H2 temporal para verificar Flyway, reimportación y persistencia tras reiniciar.
 - **Flujo integrado** construye la imagen y ejecuta los tres perfiles con Playwright en Chromium, incluidos foco, vista móvil y revisión de accesibilidad.
 - **Publicación** etiqueta la imagen ya probada con el SHA del commit y verifica que arranque después de descargarla por digest. Se ejecuta desde `main` tras pasar los checks. El resultado queda en el [paquete público de GHCR](https://github.com/users/diegocv00/packages/container/package/triurg-entrega).
@@ -90,3 +91,7 @@ npm run test:e2e
 ```
 
 Ejecuta Playwright sobre una instancia de demostración con H2 vacía y separada de los datos legados. Si usas la imagen, monta un volumen Docker en `/data` para conservar los ingresos entre contenedores.
+
+## Contribuir
+
+Agrupa en cada commit los archivos que resuelven el mismo cambio y escribe un mensaje que explique el resultado. Separa los cambios de formato de los cambios de comportamiento. Al hacer push, envía juntos los commits que completan el mismo ajuste del proyecto.
