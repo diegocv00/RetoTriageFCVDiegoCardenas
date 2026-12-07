@@ -135,7 +135,7 @@ svg {
   display: grid;
   gap: 0.45rem;
 }
-.barra nav button {
+.barra nav :is(button, a) {
   display: flex;
   align-items: center;
   text-align: start;
@@ -148,8 +148,9 @@ svg {
   color: #ccd8e8;
   font-weight: 600;
   font-size: 0.9rem;
+  text-decoration: none;
 }
-.barra nav button:hover,
+.barra nav :is(button, a):hover,
 .barra nav button[aria-current] {
   background: #234269;
   color: #fff;
@@ -841,6 +842,13 @@ dialog::backdrop {
 .tarjeta-acceso > .boton {
   margin-top: 0.25rem;
 }
+.acceso-vista-pacientes {
+  color: var(--azul);
+  font-size: 0.87rem;
+  justify-self: center;
+  padding: 0.35rem;
+  text-underline-offset: 0.2em;
+}
 
 @media (max-width: 56rem) {
   .aplicacion {
@@ -862,7 +870,7 @@ dialog::backdrop {
     flex-wrap: wrap;
     gap: 0.3rem;
   }
-  .barra nav button {
+  .barra nav :is(button, a) {
     padding-inline: 0.55rem;
     min-height: 2.55rem;
   }
@@ -968,11 +976,11 @@ dialog::backdrop {
   }
 }
 @media (max-width: 24rem) {
-  .barra nav button {
+  .barra nav :is(button, a) {
     font-size: 0.77rem;
     gap: 0.28rem;
   }
-  .barra nav button svg {
+  .barra nav :is(button, a) svg {
     width: 1rem;
   }
   .barra-pie div {

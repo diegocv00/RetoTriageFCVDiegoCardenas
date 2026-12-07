@@ -124,6 +124,12 @@ final class Urgencias {
 
     record Cola(List<Turno> elementos, @Nullable Turno siguiente, Instant actualizadoEn) {}
 
+    /** Identifica un turno en la pantalla compartida mediante su código y su módulo. */
+    record TurnoPublico(String turno, @Nullable String modulo) {}
+
+    /** Contiene la espera actual y los llamados que siguen en atención. */
+    record SalaPublica(List<TurnoPublico> enEspera, List<TurnoPublico> llamados, Instant actualizadoEn) {}
+
     record Legado(
         String legadoId,
         DatosPersonales datos,

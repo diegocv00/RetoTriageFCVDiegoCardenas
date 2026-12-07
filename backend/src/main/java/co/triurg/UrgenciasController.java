@@ -15,6 +15,7 @@ import org.springframework.http.*;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.web.csrf.CsrfToken;
+import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
@@ -100,6 +101,11 @@ class UrgenciasController {
         return servicio.cola();
     }
 
+    @GetMapping("/sala")
+    SalaPublica salaPublica() {
+        return servicio.salaPublica();
+    }
+
     @PostMapping("/cola/llamados")
     Ingreso llamar(@Valid @RequestBody Llamado llamado, Principal operador) {
         return servicio.llamar(llamado, operador.getName());
@@ -108,6 +114,16 @@ class UrgenciasController {
     @GetMapping("/modulos")
     List<Modulo> modulos() {
         return servicio.modulos();
+    }
+}
+
+/** Sirve la pantalla de turnos cuando se abre su enlace directo. */
+@Controller
+class SalaPublicaController {
+
+    @GetMapping({ "/sala", "/sala/" })
+    String pantallaDeTurnos() {
+        return "forward:/index.html";
     }
 }
 

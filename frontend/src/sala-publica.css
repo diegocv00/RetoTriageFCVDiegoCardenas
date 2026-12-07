@@ -1,0 +1,225 @@
+.sala-publica {
+  min-height: 100vh;
+  background: #f2f6fb;
+}
+
+.publica-contenedor {
+  width: min(100% - 2rem, 79rem);
+  margin-inline: auto;
+}
+
+.publica-encabezado {
+  background: #132742;
+  color: #fff;
+}
+
+.publica-barra,
+.publica-marca,
+.publica-encabezado a,
+.publica-etiqueta,
+.publica-conexion {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.publica-barra {
+  justify-content: space-between;
+  padding-block: 0.85rem;
+}
+
+.publica-marca > svg {
+  width: 2.7rem;
+  height: 2.7rem;
+  padding: 0.55rem;
+  border-radius: 0.75rem;
+  background: #3374e9;
+}
+
+.publica-marca strong,
+.publica-marca small {
+  display: block;
+}
+
+.publica-marca strong {
+  font-size: 1.12rem;
+  letter-spacing: 0.06em;
+}
+
+.publica-marca small {
+  color: #c5d7ed;
+}
+
+.publica-encabezado a {
+  color: #e2efff;
+  padding-block: 0.65rem;
+  text-underline-offset: 0.2em;
+}
+
+.publica-encabezado :focus-visible {
+  outline-color: #bce6ff;
+}
+
+.publica-main {
+  padding-block: clamp(1.5rem, 5vw, 3.5rem) 2rem;
+}
+
+.publica-titulo,
+.publica-panel-cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.8rem;
+}
+
+.publica-titulo {
+  margin-bottom: 1.5rem;
+}
+
+.publica-titulo h1 {
+  font-size: clamp(2rem, 5.5vw, 3.4rem);
+}
+
+.publica-titulo p:not(.publica-conexion),
+.publica-panel p {
+  margin-top: 0.5rem;
+  color: #52647a;
+  line-height: 1.45;
+}
+
+.publica-conexion,
+.publica-panel-cabecera > span {
+  padding: 0.45rem 0.75rem;
+  border-radius: 2rem;
+  color: #243f60;
+  background: #e2ebf7;
+  font-size: 0.85rem;
+  font-weight: 750;
+}
+
+.publica-conexion.publica-activa {
+  color: #185a46;
+  background: #dcf3e9;
+}
+
+.publica-conexion.publica-interrumpida {
+  color: #733a0a;
+  background: #ffedcf;
+}
+
+.publica-destacados {
+  display: grid;
+  grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.publica-llamado,
+.publica-proximo,
+.publica-panel {
+  border-radius: 1rem;
+  padding: clamp(1rem, 3vw, 1.7rem);
+}
+
+.publica-llamado {
+  color: white;
+  background: #174594;
+}
+
+.publica-proximo {
+  color: #193d69;
+  background: #e4effe;
+  border: 1px solid #bdd2ef;
+}
+
+.publica-destacados section > p {
+  margin-top: 0.95rem;
+}
+
+.publica-turno {
+  display: grid;
+  gap: 0.25rem;
+  margin-top: 0.85rem;
+}
+
+.publica-turno > strong {
+  font-size: clamp(2.5rem, 6.5vw, 5.25rem);
+  line-height: 1.08;
+  letter-spacing: -0.035em;
+}
+
+.publica-turno > strong,
+.publica-lista strong {
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+
+.publica-turno span,
+.publica-lista span {
+  display: flex;
+  align-items: center;
+  gap: 0.32rem;
+  overflow-wrap: anywhere;
+}
+
+.publica-turno span {
+  font-size: clamp(1rem, 2.5vw, 1.35rem);
+}
+
+.publica-panel {
+  margin-top: 1rem;
+  background: white;
+  border: 1px solid #dce4ef;
+  box-shadow: 0 2px 6px #1327420a;
+}
+
+.publica-lista {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 0.65rem;
+  margin: 0.85rem 0 0;
+  padding-left: 0;
+  list-style-position: inside;
+}
+
+.publica-lista li {
+  padding: 0.75rem;
+  border-radius: 0.55rem;
+  border: 1px solid #dce4ef;
+  color: #193d69;
+  background: #f7faff;
+}
+
+.publica-lista li::marker {
+  color: #52647a;
+  font-size: 0.85rem;
+}
+
+.publica-lista strong {
+  font-size: 1.15rem;
+}
+
+.publica-lista span {
+  margin-top: 0.25rem;
+  font-size: 0.9rem;
+}
+
+.publica-vacio {
+  padding-block: 0.5rem;
+}
+
+.publica-pie {
+  margin-top: 1rem;
+  color: #52647a;
+  font-size: 0.88rem;
+}
+
+@media (max-width: 36rem) {
+  .publica-destacados {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .publica-encabezado a {
+    font-size: 0.85rem;
+  }
+}

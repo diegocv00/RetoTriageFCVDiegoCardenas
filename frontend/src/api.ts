@@ -83,6 +83,7 @@ async function enviar(ruta: string, metodo: 'POST' | 'PUT' | 'DELETE', datos?: o
 export const api = {
   sesion: (signal?: AbortSignal) => consultar('/sesion', respuestas.sesion, signal),
   cola: (signal?: AbortSignal) => consultar('/cola', respuestas.cola, signal),
+  salaPublica: (signal?: AbortSignal) => consultar('/sala', respuestas.salaPublica, signal),
   ingresos: (filtros: URLSearchParams, signal?: AbortSignal) =>
     consultar(`/ingresos?${filtros}`, respuestas.pagina, signal),
   detalle: (id: number, signal?: AbortSignal) => consultar(`/ingresos/${id}`, respuestas.detalle, signal),

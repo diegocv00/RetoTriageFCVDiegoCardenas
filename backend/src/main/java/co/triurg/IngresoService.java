@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Objects;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -115,6 +116,12 @@ class IngresoService {
             .map(ingreso -> turno(ingreso, ahora))
             .toList();
         return new Cola(elementos, elementos.isEmpty() ? null : elementos.getFirst(), ahora);
+    }
+
+    /** Consulta espera y llamados juntos para mostrar una versión coherente de la sala. */
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public SalaPublica salaPublica() {
+        return new SalaPublica(ingresos.esperaPublica(), ingresos.llamadosPublicos(), reloj.instant());
     }
 
     /** Comprueba que el turno sigue al frente antes de iniciar la atención. */

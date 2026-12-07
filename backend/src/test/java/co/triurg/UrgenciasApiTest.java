@@ -118,6 +118,21 @@ class UrgenciasApiTest {
         assertThat(espera.get(1).path("limiteMinutos").asInt()).isEqualTo(60);
         assertThat(espera.get(2).path("id").asLong()).isEqualTo(segundo.path("id").asLong());
 
+        var respuestaSala = anonimo.get("/sala");
+        JsonNode salaEnEspera = leer(respuestaSala, 200);
+        JsonNode turnoPublico = salaEnEspera.path("enEspera").get(0);
+        assertThat(turnoPublico.size()).isEqualTo(2);
+        assertThat(turnoPublico.path("turno").asString()).isEqualTo(urgente.path("turno").asString());
+        assertThat(turnoPublico.path("modulo").asString()).isEqualTo("Módulo 1");
+        assertThat(salaEnEspera.path("llamados").size()).isZero();
+        assertThat(respuestaSala.body()).doesNotContain(
+            "Celia Prueba",
+            "S-3",
+            "documento",
+            "nivel",
+            "signos"
+        );
+
         assertThat(
             medico.enviar("POST", "/cola/llamados", llamado(espera.get(1)), true).statusCode()
         ).isEqualTo(409);
@@ -133,6 +148,9 @@ class UrgenciasApiTest {
             200,
             409
         );
+        JsonNode salaTrasLlamar = leer(anonimo.get("/sala"), 200);
+        assertThat(salaTrasLlamar.path("enEspera").size()).isEqualTo(2);
+        assertThat(salaTrasLlamar.path("llamados").get(0)).isEqualTo(turnoPublico);
         assertThat(
             admisiones
                 .enviar("PUT", ruta(urgente) + "/estado", Map.of("estado", "EGRESADO", "version", 2), true)
@@ -143,6 +161,7 @@ class UrgenciasApiTest {
                 .enviar("PUT", ruta(urgente) + "/estado", Map.of("estado", "EGRESADO", "version", 2), true)
                 .statusCode()
         ).isEqualTo(200);
+        assertThat(leer(anonimo.get("/sala"), 200).path("llamados").size()).isZero();
         assertThat(
             admisiones
                 .enviar("PUT", ruta(segundo) + "/estado", Map.of("estado", "RETIRADO", "version", 1), true)

@@ -30,7 +30,17 @@ class Configuracion {
     SecurityFilterChain seguridad(HttpSecurity http) throws Exception {
         http.authorizeHttpRequests(reglas ->
             reglas
-                .requestMatchers(GET, "/", "/index.html", "/assets/**", "/salud", "/api/v1/csrf")
+                .requestMatchers(
+                    GET,
+                    "/",
+                    "/sala",
+                    "/sala/",
+                    "/index.html",
+                    "/assets/**",
+                    "/salud",
+                    "/api/v1/csrf",
+                    "/api/v1/sala"
+                )
                 .permitAll()
                 .requestMatchers(POST, "/api/v1/sesion")
                 .permitAll()

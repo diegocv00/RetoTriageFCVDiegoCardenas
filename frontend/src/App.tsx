@@ -6,6 +6,7 @@ import {
   HeartPulse,
   History,
   LogOut,
+  Monitor,
   Plus,
   Search,
   ShieldCheck,
@@ -184,6 +185,9 @@ function Acceso({ entrar, vencida }: { entrar: (sesion: Sesion) => void; vencida
             {enviando ? 'Ingresando…' : 'Ingresar'}
             <ArrowRight size={18} aria-hidden="true" />
           </button>
+          <a className="acceso-vista-pacientes" href="/sala">
+            Ver turnos de la sala de espera
+          </a>
         </form>
       </div>
     </main>
@@ -300,6 +304,9 @@ function Tablero({ sesion, alSalir }: { sesion: Sesion; alSalir: () => void }) {
           >
             <History aria-hidden="true" size={20} /> Trazabilidad
           </button>
+          <a href="/sala">
+            <Monitor aria-hidden="true" size={20} /> Vista para pacientes
+          </a>
         </nav>
         <div className="barra-pie">
           <span className="perfil-icono">

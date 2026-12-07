@@ -66,6 +66,12 @@ const turno = z.object({
 })
 
 const cola = z.object({ elementos: z.array(turno), siguiente: z.nullable(turno), actualizadoEn: instante })
+const turnoPublico = z.object({ turno: z.string(), modulo: z.nullable(z.string()) })
+const salaPublica = z.object({
+  enEspera: z.array(turnoPublico),
+  llamados: z.array(turnoPublico),
+  actualizadoEn: instante,
+})
 
 /** Describe lo que devuelve la API para comprobar los datos antes de mostrarlos. */
 export const respuestas = {
@@ -74,6 +80,7 @@ export const respuestas = {
   pagina,
   detalle,
   cola,
+  salaPublica,
   csrf: z.object({ cabecera: z.string(), token: z.string() }),
   error: z.object({ detail: z.optional(z.string()), campos: z.optional(z.record(z.string(), z.string())) }),
 }
@@ -88,6 +95,8 @@ export type Detalle = z.infer<typeof detalle>
 export type Pagina = z.infer<typeof pagina>
 export type Turno = z.infer<typeof turno>
 export type Cola = z.infer<typeof cola>
+export type SalaParaPacientes = z.infer<typeof salaPublica>
+export type TurnoPublico = z.infer<typeof turnoPublico>
 
 type ConVersion = { version: number }
 

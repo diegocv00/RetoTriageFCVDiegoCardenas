@@ -23,6 +23,10 @@ Abre [TRIURG](http://127.0.0.1:8080). H2 se inicia dentro de Java y guarda el ar
 
 Los tres perfiles pueden consultar la cola y la trazabilidad. El perfil `demo` está destinado a la ejecución de prueba en el equipo local. Para usar cuentas propias, arranca sin ese perfil y configura `TRIURG_USUARIOS` con entradas `usuario:PERFIL:clave` separadas por punto y coma. Define claves individuales al importar y consultar datos identificables. `TRIURG_MODULOS` admite entradas `id:nombre` separadas por comas. `TRIURG_DB_URL` permite cambiar la ubicación del archivo H2. En el arranque se crea el esquema con Flyway.
 
+### Pantalla para pacientes
+
+Abre la [sala de espera pública](http://127.0.0.1:8080/sala) en un teléfono o monitor. La pantalla muestra el último llamado activo, el próximo turno en espera y los módulos correspondientes. Se actualiza cada cinco segundos mientras la pestaña está visible. Puedes abrirla desde **Vista para pacientes** en el tablero del personal.
+
 ## Importar los ingresos del reto
 
 Con la aplicación detenida, usa el CSV local entregado con el reto. El archivo de datos y el original del correo están excluidos de Git y de la imagen.

@@ -27,6 +27,8 @@ class IngresosJdbc {
     SELECT i.*, m.nombre AS modulo_nombre
     FROM ingreso i LEFT JOIN modulo m ON i.modulo_id = m.id
     """;
+    private static final String ORDEN_COLA =
+        " WHERE i.estado = 'EN_ESPERA' ORDER BY i.nivel, i.llegada, i.id";
 
     private final JdbcClient db;
 
@@ -77,21 +79,46 @@ class IngresosJdbc {
 
     List<Ingreso> enEspera() {
         return db
-            .sql(INGRESOS + " WHERE i.estado = 'EN_ESPERA' ORDER BY i.nivel, i.llegada, i.id")
+            .sql(INGRESOS + ORDEN_COLA)
             .query(this::mapear)
             .list();
     }
 
     Optional<Ingreso> siguiente() {
         return db
-            .sql(
-                INGRESOS +
-                    """
-                     WHERE i.estado = 'EN_ESPERA' ORDER BY i.nivel, i.llegada, i.id FETCH FIRST 1 ROW ONLY
-                    """
-            )
+            .sql(INGRESOS + ORDEN_COLA + " FETCH FIRST 1 ROW ONLY")
             .query(this::mapear)
             .optional();
+    }
+
+    /** Lee la cola en el mismo orden, proyectando únicamente los campos públicos. */
+    List<TurnoPublico> esperaPublica() {
+        return db
+            .sql(
+                """
+                SELECT i.id, m.nombre AS modulo
+                FROM ingreso i LEFT JOIN modulo m ON i.modulo_id = m.id
+                """ + ORDEN_COLA
+            )
+            .query((rs, fila) -> new TurnoPublico(codigoTurno(rs.getLong("id")), rs.getString("modulo")))
+            .list();
+    }
+
+    /** Muestra los cuatro llamados más recientes de pacientes que siguen en atención. */
+    List<TurnoPublico> llamadosPublicos() {
+        return db
+            .sql(
+                """
+                SELECT i.id, m.nombre AS modulo
+                FROM evento_ingreso e
+                JOIN ingreso i ON e.ingreso_id = i.id
+                JOIN modulo m ON i.modulo_id = m.id
+                WHERE e.tipo = 'LLAMADO' AND i.estado = 'EN_ATENCION'
+                ORDER BY e.fecha DESC, e.id DESC FETCH FIRST 4 ROWS ONLY
+                """
+            )
+            .query((rs, fila) -> new TurnoPublico(codigoTurno(rs.getLong("id")), rs.getString("modulo")))
+            .list();
     }
 
     List<Modulo> modulosActivos() {
@@ -291,7 +318,7 @@ class IngresosJdbc {
         String legado = rs.getString("legado_id");
         return new Ingreso(
             id,
-            "U-%05d".formatted(id),
+            codigoTurno(id),
             legado,
             rs.getString("nombre"),
             rs.getString("documento"),
@@ -309,5 +336,9 @@ class IngresosJdbc {
 
     private static OffsetDateTime fecha(Instant instante) {
         return instante.atOffset(ZoneOffset.UTC);
+    }
+
+    private static String codigoTurno(long id) {
+        return "U-%05d".formatted(id);
     }
 }
