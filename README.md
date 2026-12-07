@@ -75,7 +75,7 @@ Ejemplos de cuerpos JSON:
 - **Frontend** ejecuta lint, TypeScript, pruebas de interfaz y un build reproducible con `npm ci`.
 - **Base de datos** usa un archivo H2 temporal para verificar Flyway, reimportación y persistencia tras reiniciar.
 - **Flujo integrado** construye la imagen y ejecuta los tres perfiles con Playwright en Chromium, incluidos foco, vista móvil y revisión de accesibilidad.
-- **Publicación** utiliza la imagen ya probada, la etiqueta con el SHA del commit y verifica que arranque después de descargarla por digest desde GHCR. Se ejecuta desde `main` tras pasar los checks.
+- **Publicación** etiqueta la imagen ya probada con el SHA del commit y verifica que arranque después de descargarla por digest. Se ejecuta desde `main` tras pasar los checks. El resultado queda en el [paquete público de GHCR](https://github.com/users/diegocv00/packages/container/package/triurg-entrega).
 
 Para reproducir las verificaciones de frontend:
 

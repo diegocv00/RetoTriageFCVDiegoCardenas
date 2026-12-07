@@ -126,15 +126,13 @@ jobs:
           digest="$(awk '/digest: sha256:/ {print $3}' "$RUNNER_TEMP/triurg-push.txt")"
           test -n "$digest"
           visibilidad="$(gh api "users/$GITHUB_REPOSITORY_OWNER/packages/container/$paquete" --jq .visibility)"
-          if [[ "$visibilidad" != private ]]; then
-            echo "::error::El paquete GHCR tiene visibilidad $visibilidad."
-            exit 1
-          fi
+          test "$visibilidad" = public
           docker image rm "$image:sha-${GITHUB_SHA}" "triurg:${GITHUB_SHA}"
           docker pull "$image@$digest"
           docker run -d --name triurg-cd -e SPRING_PROFILES_ACTIVE=demo -p 127.0.0.1:8080:8080 "$image@$digest"
           curl --fail --silent --show-error --retry 30 --retry-delay 2 --retry-all-errors --max-time 5 --retry-max-time 75 http://127.0.0.1:8080/salud
           printf 'Imagen verificada: `%s@%s`\n' "$image" "$digest" >> "$GITHUB_STEP_SUMMARY"
+          printf 'Visibilidad de GHCR: %s\n' "$visibilidad" >> "$GITHUB_STEP_SUMMARY"
       - name: Mostrar fallos del contenedor publicado
         if: failure()
         run: docker logs triurg-cd || true
