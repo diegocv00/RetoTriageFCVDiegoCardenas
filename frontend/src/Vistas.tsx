@@ -96,30 +96,39 @@ export function Sala({ cola, conexion, perfil, refrescar, llamar }: SalaProps) {
             {cola && <p>Los pacientes aparecen aquí al completar su clasificación.</p>}
           </div>
         ) : (
-          <div className="tabla-scroll" tabIndex={0} role="region" aria-labelledby="titulo-cola">
-            <table>
-              <caption className="solo-lectores">Turnos activos por prioridad</caption>
-              <thead><tr>
-                <th scope="col">Paciente</th><th scope="col">Turno</th><th scope="col">Triage</th>
-                <th scope="col">Módulo</th><th scope="col">Llegada</th><th scope="col">Espera</th>
-              </tr></thead>
-              <tbody>{lista.map(paciente => (
-                <tr key={paciente.id}>
-                  <th scope="row"><NombrePaciente nombre={paciente.nombre} /></th>
-                  <td><strong className="codigo">{paciente.turno}</strong></td>
-                  <td><Nivel nivel={paciente.nivel} /></td>
-                  <td>{paciente.modulo?.nombre ?? 'Por asignar'}</td>
-                  <td><time dateTime={paciente.llegada}>{hora(paciente.llegada)}</time></td>
-                  <td>
-                    <strong>{duracion(paciente.esperaMinutos)}</strong>
-                    <span className={`detalle-espera ${paciente.tiempoCumplido ? 'urgente' : 'texto-secundario'}`}>
-                      {paciente.nivel === 1 ? 'Atención inmediata' : paciente.tiempoCumplido ? 'Límite cumplido' : `Límite: ${paciente.limiteMinutos} min`}
-                    </span>
-                  </td>
-                </tr>
-              ))}</tbody>
-            </table>
-          </div>
+          <>
+            <div className="tabla-scroll tabla-cola" tabIndex={0} role="region" aria-labelledby="leyenda-turnos">
+              <table>
+                <caption id="leyenda-turnos" className="solo-lectores">Turnos activos por prioridad</caption>
+                <thead><tr>
+                  <th scope="col">Paciente</th><th scope="col">Turno</th><th scope="col">Triage</th>
+                  <th scope="col">Módulo</th><th scope="col">Llegada</th><th scope="col">Espera</th>
+                </tr></thead>
+                <tbody>{lista.map(paciente => (
+                  <tr key={paciente.id}>
+                    <th scope="row"><NombrePaciente nombre={paciente.nombre} /></th>
+                    <td><strong className="codigo">{paciente.turno}</strong></td>
+                    <td><Nivel nivel={paciente.nivel} /></td>
+                    <td>{paciente.modulo?.nombre ?? 'Por asignar'}</td>
+                    <td><time dateTime={paciente.llegada}>{hora(paciente.llegada)}</time></td>
+                    <td><EsperaTurno turno={paciente} /></td>
+                  </tr>
+                ))}</tbody>
+              </table>
+            </div>
+            <ol className="turnos-movil" role="list" aria-label="Turnos activos por prioridad">
+              {lista.map(paciente => <li key={paciente.id}>
+                <NombrePaciente nombre={paciente.nombre} />
+                <dl>
+                  <div><dt>Turno</dt><dd><strong className="codigo">{paciente.turno}</strong></dd></div>
+                  <div><dt>Módulo</dt><dd>{paciente.modulo?.nombre ?? 'Por asignar'}</dd></div>
+                  <div><dt>Clasificación</dt><dd><Nivel nivel={paciente.nivel} /></dd></div>
+                  <div><dt>Llegada</dt><dd><time dateTime={paciente.llegada}>{hora(paciente.llegada)}</time></dd></div>
+                  <div><dt>Espera</dt><dd><EsperaTurno turno={paciente} /></dd></div>
+                </dl>
+              </li>)}
+            </ol>
+          </>
         )}
         <p className="pie-tabla texto-secundario">
           {cola && <>Última actualización <time dateTime={cola.actualizadoEn}>{hora(cola.actualizadoEn)}</time> · Hora de Bogotá</>}
@@ -128,6 +137,15 @@ export function Sala({ cola, conexion, perfil, refrescar, llamar }: SalaProps) {
       </section>
     </>
   )
+}
+
+function EsperaTurno({ turno }: { turno: Turno }) {
+  return <>
+    <strong>{duracion(turno.esperaMinutos)}</strong>
+    <span className={`detalle-espera ${turno.tiempoCumplido ? 'urgente' : 'texto-secundario'}`}>
+      {turno.nivel === 1 ? 'Atención inmediata' : turno.tiempoCumplido ? 'Límite cumplido' : `Límite: ${turno.limiteMinutos} min`}
+    </span>
+  </>
 }
 
 export function ListaIngresos({ elementos, cargando, acciones }: {

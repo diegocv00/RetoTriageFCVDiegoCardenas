@@ -157,6 +157,7 @@ tbody tr:hover > * { background: #f7faff; }
 .codigo { color: #1d4c9b; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .detalle-espera { display: block; font-size: .74rem; margin-top: .17rem; }
 .pie-tabla { padding: .8rem 1.15rem; border-top: 1px solid #e6edf6; font-size: .78rem; min-height: 2.6rem; }
+.turnos-movil { display: none; }
 .vacio { display: grid; justify-items: center; gap: .5rem; text-align: center; padding: 2.25rem 1rem; }
 .vacio p { color: var(--secundario); line-height: 1.4; }
 .acciones-fila { display: flex; flex-wrap: wrap; gap: .15rem; min-width: 9rem; }
@@ -174,7 +175,7 @@ tbody tr:hover > * { background: #f7faff; }
 .campo { display: flex; flex-direction: column; gap: .38rem; min-width: 0; }
 .campo label, legend { font-size: .86rem; font-weight: 700; }
 .campo :is(input, textarea, select) { width: 100%; padding: .55rem .62rem; border: 1px solid #b8c5d8; border-radius: .52rem; background: white; color: var(--tinta); min-height: 2.65rem; }
-.campo [aria-invalid="true"], .campo :user-invalid { border-color: #a4202c; }
+.campo [aria-invalid="true"] { border-color: #a4202c; }
 .error-campo { font-size: .79rem; }
 .campo textarea { resize: vertical; }
 .campos-en-fila { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; }
@@ -226,6 +227,12 @@ dialog::backdrop { background: #0f2035a8; }
   .siguiente .icono-siguiente { width: 2.65rem; height: 2.65rem; }
   .siguiente > .boton { width: 100%; }
   .panel-cabecera { align-items: flex-start; flex-wrap: wrap; padding: .85rem; }
+  .tabla-cola { display: none; }
+  .turnos-movil { display: grid; gap: .65rem; margin: 0; padding: 0 .85rem .85rem; list-style: none; }
+  .turnos-movil li { background: #f7faff; border: 1px solid var(--borde); border-radius: .6rem; padding: .7rem; }
+  .turnos-movil dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem .7rem; margin: .6rem 0 0; }
+  .turnos-movil dt { font-size: .75rem; color: var(--secundario); font-weight: 650; }
+  .turnos-movil dd { margin: .12rem 0 0; font-size: .86rem; overflow-wrap: anywhere; }
   .acceso { grid-template-columns: minmax(0, 1fr); }
   .acceso-titulo { margin-block: 1.7rem .5rem; }
   .acceso-titulo .icono-siguiente { display: none; }

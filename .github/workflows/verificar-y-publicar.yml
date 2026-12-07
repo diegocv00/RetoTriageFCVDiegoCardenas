@@ -74,8 +74,8 @@ jobs:
       - name: Construir y arrancar la imagen
         run: |
           docker build --label "org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}" -t "triurg:${GITHUB_SHA}" .
-          docker run -d --name triurg-ci --rm -e SPRING_PROFILES_ACTIVE=demo -p 127.0.0.1:8080:8080 "triurg:${GITHUB_SHA}"
-          curl --fail --silent --show-error --retry 30 --retry-delay 2 --retry-connrefused http://127.0.0.1:8080/salud
+          docker run -d --name triurg-ci -e SPRING_PROFILES_ACTIVE=demo -p 127.0.0.1:8080:8080 "triurg:${GITHUB_SHA}"
+          curl --fail --silent --show-error --retry 30 --retry-delay 2 --retry-all-errors --max-time 5 --retry-max-time 75 http://127.0.0.1:8080/salud
       - name: Probar flujo y accesibilidad en Chromium
         working-directory: frontend
         env:
@@ -126,8 +126,8 @@ jobs:
           test -n "$digest"
           docker image rm "$image:sha-${GITHUB_SHA}" "triurg:${GITHUB_SHA}"
           docker pull "$image@$digest"
-          docker run -d --name triurg-cd --rm -e SPRING_PROFILES_ACTIVE=demo -p 127.0.0.1:8080:8080 "$image@$digest"
-          curl --fail --silent --show-error --retry 30 --retry-delay 2 --retry-connrefused http://127.0.0.1:8080/salud
+          docker run -d --name triurg-cd -e SPRING_PROFILES_ACTIVE=demo -p 127.0.0.1:8080:8080 "$image@$digest"
+          curl --fail --silent --show-error --retry 30 --retry-delay 2 --retry-all-errors --max-time 5 --retry-max-time 75 http://127.0.0.1:8080/salud
           printf 'Imagen verificada: `%s@%s`\n' "$image" "$digest" >> "$GITHUB_STEP_SUMMARY"
       - name: Mostrar fallos del contenedor publicado
         if: failure()

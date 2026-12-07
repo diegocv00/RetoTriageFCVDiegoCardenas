@@ -1,8 +1,8 @@
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { AccionesIngreso } from './App'
-import { DatosTriage } from './Formularios'
+import { Campo, DatosTriage } from './Formularios'
 import { Sala } from './Vistas'
 import type { Ingreso, Turno } from './modelo'
 
@@ -58,4 +58,15 @@ it('exige los signos vitales y asocia los mensajes de campo', () => {
   }
   expect(screen.getByLabelText(/Tensión sistólica/)).toHaveAttribute('aria-invalid', 'true')
   expect(screen.getByLabelText(/Tensión sistólica/)).toHaveAccessibleDescription('Revisa la tensión sistólica.')
+})
+
+it('sincroniza el error nativo y su descripción después de validar el campo', async () => {
+  render(<Campo etiqueta="Documento" required />)
+  const campo = screen.getByLabelText('Documento')
+  expect(campo).toHaveAttribute('aria-invalid', 'false')
+  fireEvent.invalid(campo)
+  expect(campo).toHaveAttribute('aria-invalid', 'true')
+  expect(campo).toHaveAccessibleDescription('Completa este campo.')
+  await userEvent.type(campo, 'SINTETICO')
+  expect(campo).toHaveAttribute('aria-invalid', 'false')
 })

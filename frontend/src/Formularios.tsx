@@ -1,6 +1,6 @@
 import { X } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
-import type { FormEvent, InputHTMLAttributes, ReactNode } from 'react'
+import type { FormEvent, InputHTMLAttributes, ReactNode, SyntheticEvent } from 'react'
 import { mensajeError, SolicitudError } from './api'
 import { niveles } from './modelo'
 import type { Ingreso, Modulo } from './modelo'
@@ -30,28 +30,53 @@ export function Dialogo({ titulo, cerrar, children }: { titulo: string; cerrar: 
 
 type CampoProps = InputHTMLAttributes<HTMLInputElement> & { etiqueta: string; error?: string }
 
-export function Campo({ etiqueta, error, ...props }: CampoProps) {
+type Control = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
+
+function useValidacion(error?: string) {
   const id = useId()
+  const [nativo, setNativo] = useState('')
+  const mensaje = error || nativo
+
+  function validar(evento: SyntheticEvent<Control>) {
+    const validez = evento.currentTarget.validity
+    setNativo(validez.valid ? '' : validez.valueMissing ? 'Completa este campo.' : 'Ingresa un valor válido.')
+  }
+
+  return {
+    mensaje,
+    idError: id + '-error',
+    control: {
+      id,
+      'aria-invalid': Boolean(mensaje),
+      'aria-describedby': mensaje ? id + '-error' : undefined,
+      onBlur: validar,
+      onInvalid: validar,
+      onChange: (evento: SyntheticEvent<Control>) => { if (nativo) validar(evento) },
+    },
+  }
+}
+
+export function Campo({ etiqueta, error, ...props }: CampoProps) {
+  const { control, mensaje, idError } = useValidacion(error)
   return (
     <div className="campo">
-      <label htmlFor={id}>{etiqueta}</label>
-      <input id={id} {...props} aria-invalid={!!error} aria-describedby={error ? id + '-error' : undefined} />
-      {error && <span id={id + '-error'} className="error-campo">{error}</span>}
+      <label htmlFor={control.id}>{etiqueta}</label>
+      <input {...props} {...control} />
+      {mensaje && <span id={idError} className="error-campo">{mensaje}</span>}
     </div>
   )
 }
 
 export function SelectorModulo({ modulos, inicial, error }: { modulos: Modulo[]; inicial?: number; error?: string }) {
-  const id = useId()
+  const { control, mensaje, idError } = useValidacion(error)
   return (
     <div className="campo">
-      <label htmlFor={id}>Módulo</label>
-      <select id={id} name="moduloId" required defaultValue={inicial ?? ''} aria-invalid={!!error}
-        aria-describedby={error ? id + '-error' : undefined}>
+      <label htmlFor={control.id}>Módulo</label>
+      <select name="moduloId" required defaultValue={inicial ?? ''} {...control}>
         <option value="">Selecciona un módulo</option>
         {modulos.map(modulo => <option key={modulo.id} value={modulo.id}>{modulo.nombre}</option>)}
       </select>
-      {error && <span id={id + '-error'} className="error-campo">{error}</span>}
+      {mensaje && <span id={idError} className="error-campo">{mensaje}</span>}
     </div>
   )
 }
@@ -115,18 +140,17 @@ export function DatosIngreso({ ingreso, errores }: { ingreso?: Ingreso; errores:
 export function DatosTriage({ ingreso, modulos, errores }: {
   ingreso: Ingreso; modulos: Modulo[]; errores: Record<string, string>
 }) {
-  const idNivel = useId()
+  const { control, mensaje, idError } = useValidacion(errores.nivel)
   const signos = ingreso.signos
   return <>
     <div className="campos-en-fila">
       <div className="campo">
-        <label htmlFor={idNivel}>Nivel de triage</label>
-        <select id={idNivel} name="nivel" required defaultValue={ingreso.nivel ?? ''} aria-invalid={!!errores.nivel}
-          aria-describedby={errores.nivel ? idNivel + '-error' : undefined}>
+        <label htmlFor={control.id}>Nivel de triage</label>
+        <select name="nivel" required defaultValue={ingreso.nivel ?? ''} {...control}>
           <option value="">Selecciona un nivel</option>
           {niveles.map((nivel, i) => <option key={nivel} value={i + 1}>{nivel}</option>)}
         </select>
-        {errores.nivel && <span id={idNivel + '-error'} className="error-campo">{errores.nivel}</span>}
+        {mensaje && <span id={idError} className="error-campo">{mensaje}</span>}
       </div>
       <SelectorModulo modulos={modulos} inicial={ingreso.modulo?.id} error={errores.moduloId} />
     </div>
@@ -151,11 +175,10 @@ export function DatosTriage({ ingreso, modulos, errores }: {
 }
 
 export function Motivo({ error }: { error?: string }) {
-  const id = useId()
+  const { control, mensaje, idError } = useValidacion(error)
   return <div className="campo">
-    <label htmlFor={id}>Motivo de la anulación</label>
-    <textarea id={id} name="motivo" rows={3} required maxLength={500} aria-invalid={!!error}
-      aria-describedby={error ? id + '-error' : undefined} />
-    {error && <span className="error-campo" id={id + '-error'}>{error}</span>}
+    <label htmlFor={control.id}>Motivo de la anulación</label>
+    <textarea name="motivo" rows={3} required maxLength={500} {...control} />
+    {mensaje && <span className="error-campo" id={idError}>{mensaje}</span>}
   </div>
 }

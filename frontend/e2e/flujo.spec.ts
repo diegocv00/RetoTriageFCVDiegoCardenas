@@ -10,10 +10,9 @@ async function iniciarSesion(page: Page, usuario: string, clave: string) {
   await expect(page.getByRole('heading', { name: 'Sala de espera' })).toBeVisible()
 }
 
-test('Admisiones registra, Triage clasifica y Atención llama y egresa', async ({ browser }) => {
-  const adm = await browser.newPage()
-  const triage = await browser.newPage()
-  const atencion = await browser.newPage()
+test('Admisiones registra, Triage clasifica y Atención llama y egresa', async ({ browser, baseURL }) => {
+  const contextos = await Promise.all(Array.from({ length: 3 }, () => browser.newContext({ baseURL })))
+  const [adm, triage, atencion] = await Promise.all(contextos.map(contexto => contexto.newPage()))
   const nombre = 'Elena Paciente de Prueba'
   try {
     await iniciarSesion(adm, 'admisiones', 'Demo-adm-2026')
@@ -51,9 +50,12 @@ test('Admisiones registra, Triage clasifica y Atención llama y egresa', async (
     await expect(siguiente.getByText('Módulo 2')).toBeVisible()
     await atencion.setViewportSize({ width: 375, height: 812 })
     expect(await atencion.evaluate(() => document.documentElement.scrollWidth)).toBe(375)
+    const colaMovil = atencion.getByRole('list', { name: 'Turnos activos por prioridad' })
+    await expect(colaMovil.getByText('Módulo 2')).toBeVisible()
     await atencion.keyboard.press('Tab')
     await expect(atencion.getByRole('link', { name: 'Saltar al contenido' })).toBeFocused()
-    const accesibilidad = await new AxeBuilder({ page: atencion }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()
+    const accesibilidad = await new AxeBuilder({ page: atencion })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()
     expect(accesibilidad.violations).toEqual([])
     await siguiente.getByRole('button', { name: 'Llamar siguiente' }).click()
     await atencion.getByRole('dialog').getByRole('button', { name: 'Iniciar atención' }).click()
@@ -71,6 +73,6 @@ test('Admisiones registra, Triage clasifica y Atención llama y egresa', async (
     await expect(detalle.getByText('Inicio de atención', { exact: true })).toBeVisible()
     await expect(detalle.getByText('Egreso registrado', { exact: true })).toBeVisible()
   } finally {
-    await Promise.all([adm.close(), triage.close(), atencion.close()])
+    await Promise.all(contextos.map(contexto => contexto.close()))
   }
 })
